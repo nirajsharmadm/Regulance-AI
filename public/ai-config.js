@@ -1,2 +1,2 @@
-// Set only after private Worker deployment and verification.
-export const AI_ENDPOINT = '';
+// Cloudflare Pages Functions production endpoint; no credentials here.
+export const AI_ENDPOINT = 'https://regulance-ai.pages.dev';
