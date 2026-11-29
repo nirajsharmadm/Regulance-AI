@@ -4,3 +4,6 @@ Static web frontend plus server-side API, deterministic rules, optional LLM adap
 
 ## Status
 Design only; no AI provider configured, no hosting deployed, no regulatory rules verified.
+
+## Implemented v0.1
+Dependency-free HTML/CSS/JavaScript; browser-local rule checks; Node HTTP loopback server; optional Gemini REST adapter, restricted by consent, input limits, origin check, simple request throttle and fixed source ID validation. No public hosting or live API verification. No database, analytics or billing. Prototype is not a production security architecture.
