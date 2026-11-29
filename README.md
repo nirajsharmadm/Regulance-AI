@@ -18,3 +18,7 @@ Text screening for public-facing captions, reel scripts and advertisements in En
 Prefer free-tier infrastructure for non-confidential prototypes; no secrets in Git, no investor data, no unapproved external data transfers. Production requires privacy, security and regulatory review.
 
 See `AGENTS.md` and `docs/PRODUCT.md` for development constraints and requirements.
+
+## Private prototype — runnable
+
+Requires Node.js 20+ (no dependencies). Run `npm test` and `node server.mjs`, then open http://127.0.0.1:8080. Local rules run without an API key. Optional Gemini integration is disabled by default; see docs/PILOT.md. No public deployment or production approval. See docs/MARKET.md for competitor research and potential conflict with existing niyam.ai brand.
