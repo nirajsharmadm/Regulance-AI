@@ -10,6 +10,12 @@ export function verdict(local, ai=null){
   if(ai.verdict==='compliant'&&(risks.length||checks.length))return {label:'Semi-compliant',reason:'Further review is needed: '+reasons[(risks[0]||checks[0]).id],mode:'AI-assisted preliminary screening'};
   return {label:({'compliant':'Compliant','semi-compliant':'Semi-compliant','non-compliant':'Non-compliant'})[ai.verdict],reason:ai.reason.slice(0,600),mode:'AI-assisted preliminary screening'};
  }
- if(risks.length)return {label:'Semi-compliant',reason:reasons[risks[0].id]+' Contextual confirmation is needed.',mode:'Local screening only'};
+ if(risks.length){
+ const strong=risks.find(f=>['returns','risk'].includes(f.id));
+ const raw=typeof local.reviewText==='string'?local.reviewText:'';
+ const ambiguous=/\b(?:not|never|avoid|false|misleading|claim|claims|promise|promises|myth|question|warning|whether|cannot|can't|don't|doesn't|no guaranteed)\b|[?]|नहीं|मत|भ्रामक|झूठ|क्या/iu.test(raw);
+ if(strong&&raw&&!ambiguous)return {label:'Non-compliant',reason:reasons[strong.id],mode:'Local screening only'};
+ return {label:'Semi-compliant',reason:reasons[risks[0].id]+' Contextual confirmation is needed.',mode:'Local screening only'};
+ }
  return {label:'Semi-compliant',reason:checks.length?reasons[checks[0].id]+' Full compliance cannot be established from this screening.':'No obvious pattern was detected, but contextual compliance has not been verified.',mode:'Local screening only'};
 }
