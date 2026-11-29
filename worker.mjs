@@ -7,7 +7,7 @@ const json=(status,data)=>new Response(JSON.stringify(data),{status,headers:{...
 const path=new URL(req.url).pathname;
 if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
 const enabled=env.ALLOW_EXTERNAL_AI==='yes'&&!!env.GEMINI_API_KEY&&!!env.GEMINI_MODEL&&!!env.BETA_TOKEN&&!!env.REVIEW_LIMITER;
-if(path==='/api/status'&&req.method==='GET')return json(200,{aiEnabled:enabled});
+if(path==='/api/status'&&req.method==='GET')return json(200,{aiEnabled:enabled,checks:{activation:env.ALLOW_EXTERNAL_AI==='yes',apiKeyConfigured:!!env.GEMINI_API_KEY,modelConfigured:!!env.GEMINI_MODEL,betaTokenConfigured:!!env.BETA_TOKEN,usageLimiterConfigured:!!env.REVIEW_LIMITER}});
 if(path!=='/api/review'||req.method!=='POST')return json(404,{error:'Not found'});
 if(!enabled)return json(503,{error:'AI disabled'});
 if(!allowedOrigins.includes(req.headers.get('Origin'))||req.headers.get('Authorization')!=='Bearer '+env.BETA_TOKEN)return json(403,{error:'Access denied'});
