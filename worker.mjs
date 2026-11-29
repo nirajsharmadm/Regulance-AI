@@ -1,15 +1,16 @@
 import {screen,sources} from './public/engine.js';
-const origin='https://nirajsharmadm.github.io';
+const allowedOrigins=['https://nirajsharmadm.github.io','https://regulance-ai.pages.dev'];
 export default {async fetch(req,env){
+const origin=allowedOrigins.includes(req.headers.get('Origin'))?req.headers.get('Origin'):'https://regulance-ai.pages.dev';
 const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'POST, GET, OPTIONS','Cache-Control':'no-store','Vary':'Origin'};
 const json=(status,data)=>new Response(JSON.stringify(data),{status,headers:{...cors,'Content-Type':'application/json','X-Content-Type-Options':'nosniff'}});
 const path=new URL(req.url).pathname;
 if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
-const enabled=env.ALLOW_EXTERNAL_AI==='yes'&&!!env.GEMINI_API_KEY&&!!env.GEMINI_MODEL&&!!env.BETA_TOKEN;
+const enabled=env.ALLOW_EXTERNAL_AI==='yes'&&!!env.GEMINI_API_KEY&&!!env.GEMINI_MODEL&&!!env.BETA_TOKEN&&!!env.REVIEW_LIMITER;
 if(path==='/api/status'&&req.method==='GET')return json(200,{aiEnabled:enabled});
 if(path!=='/api/review'||req.method!=='POST')return json(404,{error:'Not found'});
 if(!enabled)return json(503,{error:'AI disabled'});
-if(req.headers.get('Origin')!==origin||req.headers.get('Authorization')!=='Bearer '+env.BETA_TOKEN)return json(403,{error:'Access denied'});
+if(!allowedOrigins.includes(req.headers.get('Origin'))||req.headers.get('Authorization')!=='Bearer '+env.BETA_TOKEN)return json(403,{error:'Access denied'});
 try{
 const reader=req.body.getReader();let size=0;const decoder=new TextDecoder();let body='';while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>50000){await reader.cancel();return json(413,{error:'Input too large'});}body+=decoder.decode(value,{stream:true});}body+=decoder.decode();
 const input=JSON.parse(body);if(input.consent!==true)return json(400,{error:'Consent required'});
