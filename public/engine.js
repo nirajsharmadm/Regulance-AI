@@ -2,7 +2,7 @@ export const sources = {
   "AMFI-RET": {
     "authority": "AMFI",
     "title": "Code of Conduct for Mutual Fund Distributors (April 2022)",
-    "clause": "3(g), p. 5",
+    "clause": "3(g)–(h), p. 5",
     "url": "https://www.amfiindia.com/Themes/Theme1/downloads/RevisedCodeofConductforMutualFundDistributors-April2022.pdf",
     "summary": "Avoid indicative or assured returns for a particular scheme or transaction.",
     "status": "source inspected; current applicability needs human sign-off"
