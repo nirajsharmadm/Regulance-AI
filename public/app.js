@@ -46,3 +46,4 @@ $('form').onsubmit=async e=>{e.preventDefault();if(busy||!$('ack').checked)retur
 };
 
 setMode('text');
+try{const raw=sessionStorage.getItem('regulance-draft-handoff');if(raw){sessionStorage.removeItem('regulance-draft-handoff');const draft=JSON.parse(raw);if(typeof draft.text==='string'){ $('content').value=draft.text.slice(0,12000);if(['social','advertisement','education','unknown'].includes(draft.context?.channel))$('channel').value=draft.context.channel;if(['yes','no','unknown'].includes(draft.context?.scheme))$('scheme').value=draft.context.scheme;reset();}}}catch{}
