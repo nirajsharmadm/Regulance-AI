@@ -9,3 +9,6 @@
 .draft-copy{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--white);line-height:1.75}.studio-workspace{margin-bottom:40px}.studio-workspace #topic{min-height:150px}.studio-workspace #evidence{min-height:115px}.studio-workspace #actions{margin-top:20px;display:flex;gap:8px;flex-wrap:wrap}.studio-workspace details{margin-top:16px}.studio-workspace summary{cursor:pointer;color:#ff984f}@media(min-width:901px){.tool-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 .studio-workspace input:not([type=checkbox]){display:block;width:100%;background:#0b1932;border:1px solid #39577f;border-radius:9px;color:var(--white);padding:12px;min-height:46px}.studio-workspace #note{white-space:pre-wrap}@media(min-width:901px){.tool-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Camera capture */
+.camera-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}#camera-panel{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px;background:#08152e}#camera-view{display:block;width:100%;max-height:360px;object-fit:contain;border-radius:7px;background:#050b15}#camera-note{margin:8px 0}#camera-panel .secondary-action:disabled{opacity:.5;cursor:not-allowed}
