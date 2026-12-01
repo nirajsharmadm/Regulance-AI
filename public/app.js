@@ -1,5 +1,5 @@
 import {AI_ENDPOINT} from './ai-config.js';
-import {screen,sources} from './engine.js';
+import {screen} from './engine.js';
 import {verdict} from './verdict.js';
 const $=id=>document.getElementById(id);
 const remote=AI_ENDPOINT.replace(/\/$/,'');
@@ -44,5 +44,5 @@ $('form').onsubmit=async e=>{e.preventDefault();if(busy||!$('ack').checked)retur
  render(v,data.rewrite);
  }catch(err){unavailable(local,'AI review unavailable: '+String(err.message||'Request failed').slice(0,160));}finally{lock(false);if(widget!==null&&window.turnstile){try{window.turnstile.remove(widget);}catch{}widget=null;}}
 };
-function showSources(){const q=$('source-search').value.trim().toLowerCase();const authority=$('source-authority').value;const entries=Object.entries(sources).filter(([id,s])=>(authority==='all'||s.authority===authority)&&[id,s.authority,s.title,s.clause,s.scope,s.summary].join(' ').toLowerCase().includes(q));$('source-count').textContent=entries.length+' of '+Object.keys(sources).length+' curated mappings';const cards=entries.map(([id,s])=>{const card=node('article',undefined,'source-entry');card.append(node('div',s.authority+' / '+id,'panel-kicker'),node('h3',s.scope||s.title||s.clause),node('p',s.summary),node('p','Provision: '+s.clause),node('p',s.status,'small'));const link=node('a','Open official source ↗');link.href=s.url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);return card;});$('source-results').replaceChildren(...(cards.length?cards:[node('p','No matching provisions.','small')]));}
-$('source-search').oninput=showSources;$('source-authority').onchange=showSources;showSources();setMode('text');
+
+setMode('text');
