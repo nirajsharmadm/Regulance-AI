@@ -1,3 +1,4 @@
+import {normalizeContext,isPublicPromotion} from './context.js';
 export const sources = {
   "AMFI-RET": {
     "authority": "AMFI",
@@ -130,26 +131,30 @@ export const sources = {
 };
 export function screen(text,context={}){
  if(typeof text!=="string"||!text.trim()||text.length>12000) throw Error("Enter 1–12,000 characters of public or synthetic content.");
- if(!["social","advertisement","education","unknown"].includes(context.channel)) context={...context,channel:"unknown"};
+ context=normalizeContext(context);const promotional=isPublicPromotion(context);
  const items=[]; const add=(id,severity,evidence,issue,action,source)=>items.push({id,severity,evidence,issue,action,source});
  const match=(id,rx,issue,action,source)=>{const m=text.match(rx);if(m)add(id,"review",m[0],issue,action,source)};
  match("returns",/(?:\b\d+(?:\.\d+)?\s*%\s*(?:p\.?a\.?\s*)?(?:fix(?:ed)?|guaranteed|assured|pakka|certain)\s*(?:annual\s+)?(?:returns?|profits?|income)\b)|(?:\bfix(?:ed)?\s+(?:returns?|profits?|income)\b)|guaranteed\s+(?:\d+(?:\.\d+)?\s*%\s*(?:annual\s+)?)?(?:returns?|profits?)|assured\s+(?:returns?|profits?)|(?:guaranteed|assured|fixed|pakka)\s+\d+(?:\.\d+)?\s*%|(?:return|profit)s?\s+(?:ki\s+)?guarantee|guaranteed\s+income|(?:returns?|profits?)\s+(?:are\s+)?guaranteed|गारंटी(?:शुदा)?\s*(?:रिटर्न|मुनाफ[़ाे]*)|पक्क[ाे]\s*(?:रिटर्न|मुनाफ[़ाे]*)|निश्चित\s*(?:रिटर्न|लाभ)/iu,"Potential return assurance; quoted warnings and negation require context.","Remove any actual assurance; state that returns are market-linked.","AMFI-RET");
  match("risk",/zero[\s-]+risk|risk[\s-]+free|no\s+risk|100\s*%\s*safe|bina\s+(?:risk|jokhim)|risk\s+nahi|बिना\s*जोखिम|कोई\s*जोखिम\s*नहीं|शून्य\s*जोखिम/iu,"Potential misleading risk claim; verify context.","Describe applicable risks accurately; do not imply capital or returns are guaranteed.","AMFI-RISK");
  match("gift",/cashback|gift\s*vouchers?|commission\s*rebate|free\s*gift|कैशबैक|उपहार|गिफ्ट\s*वाउचर/iu,"Possible investor inducement; context may be benign.","Check whether the wording offers an investment-linked gift or rebate.","AMFI-GIFTS");
  match("nomenclature",/\b(?:independent financial adviser|independent financial advisor|wealth adviser|wealth advisor|investment adviser|investment advisor)\b/iu,"Potential restricted advisory nomenclature; verify actual registration and context.","Check whether the distributor is separately registered for investment advice and whether the designation is permitted.","AMFI-ID");
- if(context.scheme==="yes") add("scheme","review",null,"Scheme-specific material needs approval and recommendation/performance review.","Confirm AMC approval and applicable disclosures; do not issue public suitability recommendations.","AMFI-ADS");
+ if(context.scheme==="yes") add("scheme","review",null,"Scheme-specific facts and communication scope require review.",promotional?"Confirm applicable AMC approval, facts and disclosures.":"Verify dated official facts and suitability or service context as applicable.","AMFI-ADS");
  if(context.scheme!=="yes"&&context.scheme!=="no") add("scheme-context","review",null,"Scheme-specific status is unknown.","Confirm whether a scheme, AMC, logo or performance is mentioned.","AMFI-ADS");
- if(context.channel==="social") add("social","review",null,"Social-media identity and placement cannot be confirmed from pasted text alone.","Verify the profile and beginning of content, relevant principal and agent names/numbers, and any applicable exceptions.","SEBI-SOC");
- if(context.channel!=="education"&&!/AMFI[\s-]*registered\s+mutual\s+fund\s+distributor|AMFI[\s-]*पंजीकृत\s+म्यूचुअल\s+फंड\s+वितरक/iu.test(text)) add("identity","review",null,"Distributor role identification not detected in supplied text.","Check the complete communication for registered name and distributor role.","AMFI-ID");
- if(context.channel==="advertisement"&&!/mutual fund investments are subject to market risks|म्यूचुअल फंड निवेश बाजार जोखिमों के अधीन/iu.test(text)) add("disclaimer","review",null,"Standard risk wording not detected; applicability must be checked.","Check applicable advertisement code, medium, wording and placement.","SEBI-AD-WARNING");
+ if(context.channel==="social"||context.medium==="social"||context.medium==="video") add("social","review",null,"Social-media identity and placement cannot be confirmed from pasted text alone.","Verify the profile and beginning of content, relevant principal and agent names/numbers, and any applicable exceptions.","SEBI-SOC");
+ if(promotional&&!/AMFI[\s-]*registered\s+mutual\s+fund\s+distributor|AMFI[\s-]*पंजीकृत\s+म्यूचुअल\s+फंड\s+वितरक/iu.test(text)) add("identity","review",null,"Distributor role identification not detected in supplied text.","Check the complete communication for registered name and distributor role.","AMFI-ID");
+ if(promotional&&!/mutual fund investments are subject to market risks|म्यूचुअल फंड निवेश बाजार जोखिमों के अधीन/iu.test(text)) add("disclaimer","review",null,"Standard risk wording not detected; applicability must be checked.","Check applicable advertisement code, medium, wording and placement.","SEBI-AD-WARNING");
  if(context.channel==="unknown") add("context","review",null,"Publication context missing.","Identify medium and complete communication before review.",null);
 
- if(context.channel==="advertisement"){
+ if(promotional){
  match("ad-endorsement",/\b(?:testimonial|celebrity endorsement|ranked no\.?\s*1|number one fund|no\.?\s*1 fund)\b/iu,"Possible testimonial, ranking or endorsement in advertisement.","Confirm advertisement scope and applicable prohibition.","SEBI-AD-ENDORSE");
  match("ad-projection",/\b(?:projected returns?|expected assured|double your money|triple your money)\b/iu,"Potential unsupported projection or exaggerated advertisement claim.","Review assumptions and scope; educational illustrations require separate contextual assessment.","SEBI-AD-TRUTH");
  if(/\b(?:IDCW|dividend|income distribution)\b/iu.test(text))add("idcw","review",null,"IDCW disclosure review may apply.","Verify payout context, rupees per unit, face value and NAV implications where applicable.","SEBI-IDCW");
  if(/\b(?:CAGR|past returns?|historical returns?|annualised|annualized)\b/iu.test(text))add("performance","review",null,"Performance advertisement requires contextual review.","Verify periods, benchmark, plan, expenses and applicable exceptions.","SEBI-PERF");
  }
- if(context.channel!=="education"&&/\b(?:compare|better than|outperform)\b/iu.test(text))add("comparison","review",null,"Comparison may require substantiation.","Check comparable schemes and complete facts.","AMFI-COMPARE");
+ if((context.scheme==="yes"||promotional)&&/\b(?:compare|better than|outperform)\b/iu.test(text))add("comparison","review",null,"Comparison may require substantiation.","Check comparable schemes and complete facts.","AMFI-COMPARE");
+ if(context.channel==="service"||context.channel==="individual"){
+ match("credential",/\b(?:share|send|provide|reply with|tell us)\s+(?:your\s+)?(?:otp|password|pin|cvv)\b/iu,"Possible request for secret credentials; review before sending.","Never ask investors to share OTPs, PINs, passwords or CVVs.",null);
+ if(context.channel==="service"&&/\b(?:buy now|invest today|guaranteed returns|cashback)\b/iu.test(text))add("mixed-purpose","review",null,"Service message contains possible promotional content.","Review the communication under its actual marketing purpose.",null);
+ }
  return {status:items.length?"Review required":"No pattern matched — human review required",findings:items,mode:"Local rule-based prototype",limitations:"Not a compliance decision. Pattern matching can miss issues or flag educational/negated wording. Source currency and applicability require independent human verification."};
 }
