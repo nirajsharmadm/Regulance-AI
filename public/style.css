@@ -7,3 +7,5 @@
 
 /* Content studio */
 .draft-copy{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--white);line-height:1.75}.studio-workspace{margin-bottom:40px}.studio-workspace #topic{min-height:150px}.studio-workspace #evidence{min-height:115px}.studio-workspace #actions{margin-top:20px;display:flex;gap:8px;flex-wrap:wrap}.studio-workspace details{margin-top:16px}.studio-workspace summary{cursor:pointer;color:#ff984f}@media(min-width:901px){.tool-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.studio-workspace input:not([type=checkbox]){display:block;width:100%;background:#0b1932;border:1px solid #39577f;border-radius:9px;color:var(--white);padding:12px;min-height:46px}.studio-workspace #note{white-space:pre-wrap}@media(min-width:901px){.tool-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
