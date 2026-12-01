@@ -1,5 +1,6 @@
 // Editorial format and platform options, shared between browser and API.
 export const formats={
+ auto:{label:'Auto — from your request',platforms:['auto']},
  whatsapp:{label:'WhatsApp message',platforms:['whatsapp','whatsapp-channel']},
  email:{label:'Email',platforms:['email']},
  caption:{label:'Social media caption',platforms:['instagram','facebook','linkedin','x','whatsapp-channel','youtube']},
@@ -13,9 +14,11 @@ export const formats={
  service:{label:'Investor service message',platforms:['whatsapp','email','sms','phone']}
 };
 export const platforms={
+ auto:{label:'Auto-detect',medium:'unknown'},
  instagram:{label:'Instagram',medium:'social'},facebook:{label:'Facebook',medium:'social'},linkedin:{label:'LinkedIn',medium:'social'},x:{label:'X (Twitter)',medium:'social'},youtube:{label:'YouTube',medium:'video'},whatsapp:{label:'WhatsApp chat / broadcast',medium:'whatsapp'},'whatsapp-channel':{label:'WhatsApp Channel',medium:'whatsapp'},email:{label:'Email',medium:'email'},sms:{label:'SMS',medium:'sms'},phone:{label:'Phone call',medium:'call'},website:{label:'Website',medium:'website'},print:{label:'Print / physical material',medium:'print'}
 };
 const details={
+ auto:{auto:['Infer from request']},
  whatsapp:{whatsapp:['Personal message','Broadcast message','Follow-up message','Event invitation'],'whatsapp-channel':['Short channel update','Educational channel post','Announcement']},
  email:{email:['Formal email','Investor update','Follow-up email','Marketing email']},
  caption:{instagram:['Feed caption','Reel caption','Story text'],facebook:['Page post','Reel caption','Event post'],linkedin:['Professional post','Educational post','Company announcement'],x:['Single short post','Thread'],'whatsapp-channel':['Short channel caption','Channel announcement'],youtube:['Shorts description','Video description','Community post']},
