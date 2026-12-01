@@ -1,19 +1,13 @@
-# Regulance AI
+# Regulance AI — Product architecture 2.0
 
-AI-assisted content creation and regulatory screening workspace for Indian mutual fund distributors. Create, review, correct and prepare financial communications for human approval. Not legal advice, a regulator, or a certification service.
+MFD-first AI content and preliminary compliance assistant. Three primary actions:
+- **Create Content** — natural-language drafting, optional platform controls, message templates, and scheme-source notes.
+- **Check Compliance** — text, image upload, or camera photo; preliminary verdict, reason and optional rewrite. Optional context. Review form only opens when selected.
+- **Ask Regulance** — regulatory Q&A from the existing preliminary registry with server-validated source IDs, or clearly labeled general mutual fund education. Insufficient coverage returns a safe fallback. Citation existence does not establish answer accuracy or legal applicability.
+- **Knowledge Centre** — 16 curated mappings, official document links, and manual scheme evidence workspace.
 
-## Current public/synthetic beta
-- Text Scanner and Creative Scanner (PNG/JPEG/WebP up to 2 MiB)
-- Smart Rewrite (optional, within review response)
-- Content Studio: structured drafts across 11 formats, source notes for scheme-specific briefs, local screening flags and optional handoff to scanner
-- Separate searchable Regulatory Library: 16 curated mappings; subsequent amendments and independent validation pending
+No live scheme database, full regulatory document ingestion, current-law verification, PDF screening, actual image generation, chat history or formal approval system. AI answers and drafts require independent verification. Source currency and October 2026 amendment reconciliation remain pending. All AI modes share the existing free-tier quota of 20 requests per UTC day, subject to provider quotas; no billing change. Public/synthetic data only. No automated sending.
 
-- Communication Hub: eight editable bilingual templates with offline handoff.
-- Scheme Intelligence: manual dated source record, structural validation and draft handoff; no authenticated scheme database.
-- Context-specific screening for service, individual, marketing and educational communications.
+Development: `npm test` runs synthetic regression suites. The v2 architecture passed 18 targeted in-memory integration/static checks, plus 6 answer validation checks; full Node suite, mobile browser, Cloudflare deployment and real Gemini responses were not verified in this execution.
 
-## Roadmap
-See [Master product plan](docs/MASTER-PRODUCT-PLAN.md) for the 30-day development sequence, regulatory and privacy gates, scheme intelligence, communication hub, creative/document workflows, radar and approvals. Current deployment and AI provider behavior require live verification.
-
-## Cost and security
-Free-tier public/synthetic testing only. Shared cap of 20 AI submissions per UTC day, subject to provider quotas. No billing changes or confidential/client data. AI-assisted drafts and verdicts require human review. Source currency and applicability are not fully verified. See AGENTS.md and docs/CREATIVE-SCANNER.md. Working brand pending clearance.
+Roadmap: [Master plan](docs/MASTER-PRODUCT-PLAN.md); prioritize independent source verification, accuracy evaluation and live integration before adding more tools.
