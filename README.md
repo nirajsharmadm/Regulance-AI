@@ -8,6 +8,10 @@ AI-assisted content creation and regulatory screening workspace for Indian mutua
 - Content Studio: structured drafts across 11 formats, source notes for scheme-specific briefs, local screening flags and optional handoff to scanner
 - Separate searchable Regulatory Library: 16 curated mappings; subsequent amendments and independent validation pending
 
+- Communication Hub: eight editable bilingual templates with offline handoff.
+- Scheme Intelligence: manual dated source record, structural validation and draft handoff; no authenticated scheme database.
+- Context-specific screening for service, individual, marketing and educational communications.
+
 ## Roadmap
 See [Master product plan](docs/MASTER-PRODUCT-PLAN.md) for the 30-day development sequence, regulatory and privacy gates, scheme intelligence, communication hub, creative/document workflows, radar and approvals. Current deployment and AI provider behavior require live verification.
 
