@@ -1,4 +1,5 @@
 import {AI_ENDPOINT} from './ai-config.js';
+import {normalizeContext} from './context.js';
 import {screen} from './engine.js';
 import {verdict} from './verdict.js';
 const $=id=>document.getElementById(id);
@@ -13,13 +14,13 @@ function fileError(file){return !file?'Select an image first.':!['image/png','im
 function clearPreview(){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;$('preview').removeAttribute('src');$('preview').hidden=true;$('image-info').textContent='';}
 function setMode(next){if(busy)return;mode=next;const isImage=mode==='creative';$('text-mode').classList.toggle('active',!isImage);$('creative-mode').classList.toggle('active',isImage);$('text-mode').setAttribute('aria-pressed',String(!isImage));$('creative-mode').setAttribute('aria-pressed',String(isImage));$('image-area').hidden=!isImage;$('creative').required=isImage;$('content').required=!isImage;$('content-label').textContent=isImage?'Optional caption / context':'Content';$('form-title').textContent=isImage?'Creative review':'Content review';$('example').hidden=isImage;$('content').placeholder=isImage?'Add an optional caption or relevant context…':'Paste public or synthetic content for screening…';reset();}
 $('text-mode').onclick=()=>setMode('text');$('creative-mode').onclick=()=>setMode('creative');
-for(const id of ['content','channel','scheme','ack'])$(id).addEventListener(id==='content'?'input':'change',reset);
+for(const id of ['content','channel','scheme','medium','audience','ack'])$(id).addEventListener(id==='content'?'input':'change',reset);
 $('creative').onchange=()=>{clearPreview();reset();const file=$('creative').files[0];if(!file)return;const error=fileError(file);if(error){$('image-info').textContent=error;return;}previewUrl=URL.createObjectURL(file);$('preview').src=previewUrl;$('preview').hidden=false;$('image-info').textContent=file.name+' · '+Math.ceil(file.size/1024)+' KB';};
 $('example').onclick=()=>{$('content').value='Invest today for guaranteed 15% annual returns with zero risk!';$('channel').value='social';$('scheme').value='yes';reset();};
 $('clear').onclick=()=>{$('form').reset();clearPreview();reset();};
 $('rewrite-toggle').onclick=()=>{const open=$('rewrite-panel').hidden;$('rewrite-panel').hidden=!open;$('rewrite-toggle').setAttribute('aria-expanded',String(open));};
 $('copy-rewrite').onclick=async()=>{try{await navigator.clipboard.writeText($('rewrite-text').textContent);$('copy-rewrite').textContent='Copied';}catch{$('copy-rewrite').textContent='Select and copy the wording manually';}};
-function lock(on){busy=on;for(const id of ['text-mode','creative-mode','content','creative','channel','scheme','ack','example','clear','submit'])$(id).disabled=on;}
+function lock(on){busy=on;for(const id of ['text-mode','creative-mode','content','creative','channel','scheme','medium','audience','ack','example','clear','submit'])$(id).disabled=on;}
 async function status(){try{const r=await fetch(remote+'/api/status',{cache:'no-store',signal:AbortSignal.timeout(10000)});return r.ok?await r.json():null;}catch{return null;}}
 async function token(config){
  if(!config?.publicAIEnabled||!config?.turnstileSiteKey)throw Error('AI access is not configured');
@@ -33,7 +34,7 @@ async function token(config){
 }
 function encodeFile(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const str=String(reader.result);resolve({mimeType:file.type,data:str.slice(str.indexOf(',')+1)});};reader.onerror=()=>reject(Error('Image could not be read'));reader.readAsDataURL(file);});}
 function unavailable(local,message){if(local)render(verdict(local));else{$('result').replaceChildren(node('p','Review unavailable','verdict semi-compliant'),node('h3','Why'),node('p','The image has not been analysed. No compliance verdict can be issued without contextual AI.','reason'));}$('note').textContent=message;}
-$('form').onsubmit=async e=>{e.preventDefault();if(busy||!$('ack').checked)return;const text=$('content').value;const context={channel:$('channel').value,scheme:$('scheme').value};const selectedMode=mode;let local=null,file=null;
+$('form').onsubmit=async e=>{e.preventDefault();if(busy||!$('ack').checked)return;const text=$('content').value;const context=normalizeContext({channel:$('channel').value,scheme:$('scheme').value,medium:$('medium').value,audience:$('audience').value});const selectedMode=mode;let local=null,file=null;
  try{if(selectedMode==='text')local={...screen(text,context),reviewText:text};else{file=$('creative').files[0];const error=fileError(file);if(error)throw Error(error);}}catch(err){$('note').textContent=err.message;return;}
  lock(true);hideRewrite();$('result').replaceChildren(node('p','Reviewing content…','empty'));$('note').textContent='';
  try{const config=await status();if(!config?.publicAIEnabled||(selectedMode==='creative'&&!config.creativeScanner)){unavailable(local,'Contextual AI is temporarily unavailable.');return;}
@@ -46,4 +47,4 @@ $('form').onsubmit=async e=>{e.preventDefault();if(busy||!$('ack').checked)retur
 };
 
 setMode('text');
-try{const raw=sessionStorage.getItem('regulance-draft-handoff');if(raw){sessionStorage.removeItem('regulance-draft-handoff');const draft=JSON.parse(raw);if(typeof draft.text==='string'){ $('content').value=draft.text.slice(0,12000);if(['social','advertisement','education','unknown'].includes(draft.context?.channel))$('channel').value=draft.context.channel;if(['yes','no','unknown'].includes(draft.context?.scheme))$('scheme').value=draft.context.scheme;reset();}}}catch{}
+try{const raw=sessionStorage.getItem('regulance-draft-handoff');if(raw){sessionStorage.removeItem('regulance-draft-handoff');const draft=JSON.parse(raw);if(typeof draft.text==='string'){ $('content').value=draft.text.slice(0,12000);const ctx=normalizeContext(draft.context);for(const key of ['channel','scheme','medium','audience'])$(key).value=ctx[key];reset();}}}catch{}
