@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {validateAnswer} from '../public/ask-answer.js';
+import {sources} from '../public/engine.js';
+assert.equal(validateAnswer({kind:'registry',answer:'Limited example',sourceIds:['AMFI-RET','AMFI-RET']},sources).sources.length,1);
+assert.equal(validateAnswer({kind:'registry',answer:'Limited example',sourceIds:['AMFI-RET']},sources).sources[0].url,sources['AMFI-RET'].url);
+assert.throws(()=>validateAnswer({kind:'registry',answer:'Example',sourceIds:['FAKE']},sources));
+assert.throws(()=>validateAnswer({kind:'registry',answer:'Example',sourceIds:[]},sources));
+assert.throws(()=>validateAnswer({kind:'education',answer:'Example',sourceIds:['AMFI-RET']},sources));
+assert.ok(!validateAnswer({kind:'insufficient',answer:'Unsupported claim',sourceIds:[]},sources).answer.includes('Unsupported claim'));
+console.log('6 synthetic Q&A validation checks passed');
