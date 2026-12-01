@@ -1,26 +1,48 @@
 import {AI_ENDPOINT} from './ai-config.js';
-import {screen} from './engine.js';
+import {screen,sources} from './engine.js';
 import {verdict} from './verdict.js';
 const $=id=>document.getElementById(id);
-let revision=0, busy=false, config=null, widget=null, pending=null;
 const remote=AI_ENDPOINT.replace(/\/$/,'');
-const node=(tag,t,cls)=>{const e=document.createElement(tag);e.textContent=t;if(cls)e.className=cls;return e;};
-function render(v){const out=$('result');out.replaceChildren(node('p',v.label,'verdict '+v.label.toLowerCase()),node('h3','Why'),node('p',v.reason,'reason'),node('p',v.mode+' · Indicative only; not compliance certification.','small'));}
-function reset(){revision++;if(pending){pending.reject(Error('Content changed'));pending=null;}busy=false;$('submit').disabled=false;$('result').replaceChildren(node('p','Ready to review','empty'));$('note').textContent='';$('count').textContent=$('content').value.length+' / 12,000';}
+const node=(tag,t,cls)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(cls)e.className=cls;return e;};
+let mode='text',busy=false,widget=null,previewUrl=null,scriptPromise=null;
+const fileLimit=2097152;
+function hideRewrite(){ $('rewrite-area').hidden=true;$('rewrite-panel').hidden=true;$('rewrite-toggle').setAttribute('aria-expanded','false');$('rewrite-text').textContent=''; }
+function reset(){hideRewrite();$('result').replaceChildren(node('p','Ready to review','empty'));$('note').textContent='';$('count').textContent=$('content').value.length+' / 12,000';}
+function render(v,rewrite=''){hideRewrite();$('result').replaceChildren(node('p',v.label,'verdict '+v.label.toLowerCase()),node('h3','Why'),node('p',v.reason,'reason'),node('p',v.mode+' · Indicative only; not compliance certification.','small'));if(v.label!=='Compliant'&&typeof rewrite==='string'&&rewrite.trim()){$('rewrite-text').textContent=rewrite.slice(0,1000);$('rewrite-area').hidden=false;}}
+function fileError(file){return !file?'Select an image first.':!['image/png','image/jpeg','image/webp'].includes(file.type)?'Use a PNG, JPEG or WebP image.':!file.size||file.size>fileLimit?'Image must be non-empty and no larger than 2 MB.':'';}
+function clearPreview(){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;$('preview').removeAttribute('src');$('preview').hidden=true;$('image-info').textContent='';}
+function setMode(next){if(busy)return;mode=next;const isImage=mode==='creative';$('text-mode').classList.toggle('active',!isImage);$('creative-mode').classList.toggle('active',isImage);$('text-mode').setAttribute('aria-pressed',String(!isImage));$('creative-mode').setAttribute('aria-pressed',String(isImage));$('image-area').hidden=!isImage;$('creative').required=isImage;$('content').required=!isImage;$('content-label').textContent=isImage?'Optional caption / context':'Content';$('form-title').textContent=isImage?'Creative review':'Content review';$('example').hidden=isImage;$('content').placeholder=isImage?'Add an optional caption or relevant context…':'Paste public or synthetic content for screening…';reset();}
+$('text-mode').onclick=()=>setMode('text');$('creative-mode').onclick=()=>setMode('creative');
 for(const id of ['content','channel','scheme','ack'])$(id).addEventListener(id==='content'?'input':'change',reset);
+$('creative').onchange=()=>{clearPreview();reset();const file=$('creative').files[0];if(!file)return;const error=fileError(file);if(error){$('image-info').textContent=error;return;}previewUrl=URL.createObjectURL(file);$('preview').src=previewUrl;$('preview').hidden=false;$('image-info').textContent=file.name+' · '+Math.ceil(file.size/1024)+' KB';};
 $('example').onclick=()=>{$('content').value='Invest today for guaranteed 15% annual returns with zero risk!';$('channel').value='social';$('scheme').value='yes';reset();};
-$('clear').onclick=()=>{$('form').reset();reset();};
-async function status(){try{const r=await fetch(remote+'/api/status',{cache:'no-store'});return r.ok?await r.json():null;}catch{return null;}}
-async function token(){
+$('clear').onclick=()=>{$('form').reset();clearPreview();reset();};
+$('rewrite-toggle').onclick=()=>{const open=$('rewrite-panel').hidden;$('rewrite-panel').hidden=!open;$('rewrite-toggle').setAttribute('aria-expanded',String(open));};
+$('copy-rewrite').onclick=async()=>{try{await navigator.clipboard.writeText($('rewrite-text').textContent);$('copy-rewrite').textContent='Copied';}catch{$('copy-rewrite').textContent='Select and copy the wording manually';}};
+function lock(on){busy=on;for(const id of ['text-mode','creative-mode','content','creative','channel','scheme','ack','example','clear','submit'])$(id).disabled=on;}
+async function status(){try{const r=await fetch(remote+'/api/status',{cache:'no-store',signal:AbortSignal.timeout(10000)});return r.ok?await r.json():null;}catch{return null;}}
+async function token(config){
  if(!config?.publicAIEnabled||!config?.turnstileSiteKey)throw Error('AI access is not configured');
- if(!window.turnstile){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.onload=resolve;script.onerror=reject;document.head.append(script);});}
- return new Promise((resolve,reject)=>{let timeout;const finish=(value,error)=>{clearTimeout(timeout);pending=null;error?reject(error):resolve(value);};pending={reject:e=>finish(null,e)};timeout=setTimeout(()=>finish(null,Error('Verification timed out')),90000);
- if(widget!==null){window.turnstile.remove(widget);widget=null;}
- widget=window.turnstile.render('#verification',{sitekey:config.turnstileSiteKey,action:'review',appearance:'interaction-only',callback:t=>finish(t), 'error-callback':()=>finish(null,Error('Verification unavailable')), 'expired-callback':()=>finish(null,Error('Verification expired'))});
+ if(!window.turnstile){
+  if(!scriptPromise)scriptPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;const timer=setTimeout(()=>{script.remove();reject(Error('Verification script timed out'));},15000);script.onload=()=>{clearTimeout(timer);resolve();};script.onerror=()=>{clearTimeout(timer);script.remove();reject(Error('Verification unavailable'));};document.head.append(script);}).catch(e=>{scriptPromise=null;throw e;});
+  await scriptPromise;
+ }
+ return new Promise((resolve,reject)=>{let settled=false;const finish=(value,error)=>{if(settled)return;settled=true;clearTimeout(timeout);error?reject(error):resolve(value);};const timeout=setTimeout(()=>finish(null,Error('Verification timed out')),60000);
+ try{if(widget!==null){window.turnstile.remove(widget);widget=null;}widget=window.turnstile.render('#verification',{sitekey:config.turnstileSiteKey,action:'review',appearance:'interaction-only',callback:t=>finish(t),'error-callback':()=>finish(null,Error('Verification unavailable')),'expired-callback':()=>finish(null,Error('Verification expired'))});}catch(e){finish(null,e);}
  });
 }
-$('form').onsubmit=async e=>{e.preventDefault();if(busy||!$('ack').checked)return;const rev=++revision;const text=$('content').value;const context={channel:$('channel').value,scheme:$('scheme').value};let local;try{local={...screen(text,context),reviewText:text};}catch(err){$('note').textContent=err.message;return;}
- busy=true;$('submit').disabled=true;$('result').replaceChildren(node('p','Reviewing content…','empty'));$('note').textContent='';
- try{config=await status();if(rev!==revision)return;if(!config?.publicAIEnabled){render(verdict(local));$('note').textContent='Contextual AI is temporarily unavailable.';return;}const proof=await token();if(rev!==revision)return;const response=await fetch(remote+'/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,context,consent:true,turnstileToken:proof})});const data=await response.json();if(!response.ok||!data.verdict||!data.reason)throw Error(data.error||'AI unavailable');if(rev===revision)render(verdict(local,data));}
- catch(err){if(rev===revision){render(verdict(local));$('note').textContent='AI review unavailable: '+String(err.message||'Request failed').slice(0,160);}}finally{if(rev===revision){busy=false;$('submit').disabled=false;}}
+function encodeFile(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const str=String(reader.result);resolve({mimeType:file.type,data:str.slice(str.indexOf(',')+1)});};reader.onerror=()=>reject(Error('Image could not be read'));reader.readAsDataURL(file);});}
+function unavailable(local,message){if(local)render(verdict(local));else{$('result').replaceChildren(node('p','Review unavailable','verdict semi-compliant'),node('h3','Why'),node('p','The image has not been analysed. No compliance verdict can be issued without contextual AI.','reason'));}$('note').textContent=message;}
+$('form').onsubmit=async e=>{e.preventDefault();if(busy||!$('ack').checked)return;const text=$('content').value;const context={channel:$('channel').value,scheme:$('scheme').value};const selectedMode=mode;let local=null,file=null;
+ try{if(selectedMode==='text')local={...screen(text,context),reviewText:text};else{file=$('creative').files[0];const error=fileError(file);if(error)throw Error(error);}}catch(err){$('note').textContent=err.message;return;}
+ lock(true);hideRewrite();$('result').replaceChildren(node('p','Reviewing content…','empty'));$('note').textContent='';
+ try{const config=await status();if(!config?.publicAIEnabled||(selectedMode==='creative'&&!config.creativeScanner)){unavailable(local,'Contextual AI is temporarily unavailable.');return;}
+ const image=file?await encodeFile(file):undefined;const proof=await token(config);
+ const response=await fetch(remote+'/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:selectedMode,text,context,image,consent:true,turnstileToken:proof}),signal:AbortSignal.timeout(40000)});const data=await response.json();
+ if(!response.ok||!['compliant','semi-compliant','non-compliant'].includes(data.verdict)||typeof data.reason!=='string'||!data.reason.trim())throw Error(data.error||'AI unavailable');
+ const v=local?verdict(local,data):{label:({'compliant':'Compliant','semi-compliant':'Semi-compliant','non-compliant':'Non-compliant'})[data.verdict],reason:data.reason.slice(0,600),mode:'AI-assisted creative screening'};
+ render(v,data.rewrite);
+ }catch(err){unavailable(local,'AI review unavailable: '+String(err.message||'Request failed').slice(0,160));}finally{lock(false);if(widget!==null&&window.turnstile){try{window.turnstile.remove(widget);}catch{}widget=null;}}
 };
+function showSources(){const q=$('source-search').value.trim().toLowerCase();const authority=$('source-authority').value;const entries=Object.entries(sources).filter(([id,s])=>(authority==='all'||s.authority===authority)&&[id,s.authority,s.title,s.clause,s.scope,s.summary].join(' ').toLowerCase().includes(q));$('source-count').textContent=entries.length+' of '+Object.keys(sources).length+' curated mappings';const cards=entries.map(([id,s])=>{const card=node('article',undefined,'source-entry');card.append(node('div',s.authority+' / '+id,'panel-kicker'),node('h3',s.scope||s.title||s.clause),node('p',s.summary),node('p','Provision: '+s.clause),node('p',s.status,'small'));const link=node('a','Open official source ↗');link.href=s.url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);return card;});$('source-results').replaceChildren(...(cards.length?cards:[node('p','No matching provisions.','small')]));}
+$('source-search').oninput=showSources;$('source-authority').onchange=showSources;showSources();setMode('text');
