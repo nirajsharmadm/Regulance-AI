@@ -8,10 +8,11 @@ const remote=AI_ENDPOINT.replace(/\/$/,'');
 const node=(tag,t,cls)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(cls)e.className=cls;return e;};
 let mode=null,busy=false,widget=null,previewUrl=null,scriptPromise=null;
 const fileLimit=2097152;
+let reviewReason='',revisionText='';
 let selectedImage=null,cameraStream=null,cameraRevision=0,capturing=false,cameraPending=false;
-function hideRewrite(){ $('rewrite-area').hidden=true;$('rewrite-panel').hidden=true;$('rewrite-toggle').setAttribute('aria-expanded','false');$('rewrite-text').textContent=''; }
+function hideRewrite(){ reviewReason='';revisionText='';$('full-revision-area').hidden=true;$('revision-output').hidden=true;$('revised-text').textContent='';$('revision-note').textContent='';$('revision-status').textContent='';$('make-compliant').textContent='Make it compliant →'; $('rewrite-area').hidden=true;$('rewrite-panel').hidden=true;$('rewrite-toggle').setAttribute('aria-expanded','false');$('rewrite-text').textContent=''; }
 function reset(){hideRewrite();$('review-output').hidden=true;$('result').replaceChildren(node('p','Ready to review','empty'));$('note').textContent='';$('count').textContent=$('content').value.length+' / 12,000';}
-function render(v,rewrite=''){hideRewrite();$('result').replaceChildren(node('p',v.label,'verdict '+v.label.toLowerCase()),node('h3','Why'),node('p',v.reason,'reason'),node('p',v.mode+' · Indicative only; not compliance certification.','small'));if(v.label!=='Compliant'&&typeof rewrite==='string'&&rewrite.trim()){$('rewrite-text').textContent=rewrite.slice(0,1000);$('rewrite-area').hidden=false;}}
+function render(v,rewrite=''){hideRewrite();$('result').replaceChildren(node('p',v.label,'verdict '+v.label.toLowerCase()),node('h3','Why'),node('p',v.reason,'reason'),node('p',v.mode+' · Indicative only; not compliance certification.','small'));if(mode==='text'&&['Semi-compliant','Non-compliant'].includes(v.label)){reviewReason=v.reason.slice(0,600);$('full-revision-area').hidden=false;}if(mode==='creative'&&v.label!=='Compliant'&&typeof rewrite==='string'&&rewrite.trim()){$('rewrite-text').textContent=rewrite.slice(0,1000);$('rewrite-area').hidden=false;}}
 function fileError(file){return !file?'Select an image first.':!['image/png','image/jpeg','image/webp'].includes(file.type)?'Use a PNG, JPEG or WebP image.':!file.size||file.size>fileLimit?'Image must be non-empty and no larger than 2 MB.':'';}
 function clearPreview(){selectedImage=null;if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;$('preview').removeAttribute('src');$('preview').hidden=true;$('image-info').textContent='';}
 function setMode(next,focus=false){if(busy)return;const previous=mode;mode=next;$('review-workspace').hidden=false;$('open-review').setAttribute('aria-expanded','true');$('review-heading').textContent='Check Compliance';if(previous&&previous!==next){stopCamera();$('form').reset();clearPreview();}const isImage=mode==='creative';$('text-mode').classList.toggle('active',!isImage);$('creative-mode').classList.toggle('active',isImage);$('text-mode').setAttribute('aria-pressed',String(!isImage));$('creative-mode').setAttribute('aria-pressed',String(isImage));$('image-area').hidden=!isImage;$('creative').required=false;$('content').required=!isImage;$('content-label').textContent=isImage?'Optional caption / context':'Content';$('form-title').textContent=isImage?'Creative review':'Content review';$('example').hidden=isImage;$('content').placeholder=isImage?'Add an optional caption or relevant context…':'Paste public or synthetic content for screening…';if(previous!==next)reset();if(focus){$('review-heading').focus({preventScroll:true});$('review-workspace').scrollIntoView({block:'start',behavior:'instant'});}}
@@ -64,7 +65,7 @@ $('example').onclick=()=>{$('content').value='Invest today for guaranteed 15% an
 $('clear').onclick=()=>{stopCamera();$('form').reset();clearPreview();reset();};
 $('rewrite-toggle').onclick=()=>{const open=$('rewrite-panel').hidden;$('rewrite-panel').hidden=!open;$('rewrite-toggle').setAttribute('aria-expanded',String(open));};
 $('copy-rewrite').onclick=async()=>{try{await navigator.clipboard.writeText($('rewrite-text').textContent);$('copy-rewrite').textContent='Copied';}catch{$('copy-rewrite').textContent='Select and copy the wording manually';}};
-function lock(on){busy=on;for(const id of ['text-mode','creative-mode','content','creative','channel','scheme','medium','audience','ack','example','clear','submit','close-review','open-review','open-camera','native-camera','camera-file','stop-camera'])$(id).disabled=on;$('capture-photo').disabled=true;}
+function lock(on){busy=on;for(const id of ['text-mode','creative-mode','content','creative','channel','scheme','medium','audience','ack','example','clear','submit','close-review','open-review','open-camera','native-camera','camera-file','stop-camera','make-compliant','copy-revision','use-revision'])$(id).disabled=on;$('capture-photo').disabled=true;}
 async function status(){try{const r=await fetch(remote+'/api/status',{cache:'no-store',signal:AbortSignal.timeout(10000)});return r.ok?await r.json():null;}catch{return null;}}
 async function token(config){
  if(!config?.publicAIEnabled||!config?.turnstileSiteKey)throw Error('AI access is not configured');
@@ -76,6 +77,25 @@ async function token(config){
  try{if(widget!==null){window.turnstile.remove(widget);widget=null;}widget=window.turnstile.render('#verification',{sitekey:config.turnstileSiteKey,action:'review',appearance:'interaction-only',callback:t=>finish(t),'error-callback':()=>finish(null,Error('Verification unavailable')),'expired-callback':()=>finish(null,Error('Verification expired'))});}catch(e){finish(null,e);}
  });
 }
+
+$('make-compliant').onclick=async()=>{
+ if(busy||mode!=='text'||!reviewReason||!$('ack').checked)return;
+ const text=$('content').value,reason=reviewReason;
+ const context=normalizeContext({channel:$('channel').value,scheme:$('scheme').value,medium:$('medium').value,audience:$('audience').value});
+ revisionText='';$('revision-output').hidden=true;$('revision-status').textContent='Revising your original content…';lock(true);
+ try{
+  const config=await status();if(!config?.fullRevision)throw Error('Full-script revision is temporarily unavailable.');
+  const proof=await token(config);
+  const res=await fetch(remote+'/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'revise',text,context,reviewReason:reason,consent:true,turnstileToken:proof}),signal:AbortSignal.timeout(65000)});
+  const data=await res.json();
+  if(!res.ok||typeof data.revised!=='string'||!data.revised.trim()||data.revised.length>12000||data.reviewRequired!==true)throw Error(data.error||'Revision unavailable');
+  revisionText=data.revised;$('revised-text').textContent=revisionText;$('revision-note').textContent=data.note||'Verify all facts and applicable publication requirements.';$('revision-output').hidden=false;$('revision-status').textContent='Revised draft — not certified compliant.';$('make-compliant').textContent='Regenerate revision ↗';
+ }catch(err){$('revision-status').textContent=String(err.message||'Revision unavailable').slice(0,160);}
+ finally{lock(false);if(widget!==null&&window.turnstile){try{window.turnstile.remove(widget);}catch{}widget=null;}}
+};
+$('copy-revision').onclick=async()=>{if(busy||!revisionText)return;try{await navigator.clipboard.writeText(revisionText);$('revision-status').textContent='Revised content copied.';}catch{$('revision-status').textContent='Select and copy the revised text manually.';}};
+$('use-revision').onclick=()=>{if(busy||!revisionText)return;$('content').value=revisionText;reset();$('note').textContent='Revised text loaded. Select Check compliance to review it again.';$('content').focus();};
+
 function encodeFile(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const str=String(reader.result);resolve({mimeType:file.type,data:str.slice(str.indexOf(',')+1)});};reader.onerror=()=>reject(Error('Image could not be read'));reader.readAsDataURL(file);});}
 function unavailable(local,message){if(local)render(verdict(local));else{$('result').replaceChildren(node('p','Review unavailable','verdict semi-compliant'),node('h3','Why'),node('p','The image has not been analysed. No compliance verdict can be issued without contextual AI.','reason'));}$('note').textContent=message;}
 $('form').onsubmit=async e=>{e.preventDefault();if(busy||!mode||!$('ack').checked)return;const text=$('content').value;const context=normalizeContext({channel:$('channel').value,scheme:$('scheme').value,medium:$('medium').value,audience:$('audience').value});const selectedMode=mode;let local=null,file=null;
