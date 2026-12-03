@@ -22,3 +22,6 @@
 
 /* Full-content compliance revision */
 #full-revision-area{border-top:1px solid var(--line);margin-top:16px;padding-top:8px}#full-revision-area .small{border:0;margin:8px 0;padding:0}#revision-output{margin-top:16px;padding:14px;background:#0b1932;border:1px solid var(--line);border-radius:10px}#revised-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}#revision-note{color:#ffd078}.revision-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+/* Optional evidence copilot */
+.copilot-details{margin-top:15px;padding-top:12px;border-top:1px solid var(--line)}.copilot-details summary{cursor:pointer;color:#ff984f;font-weight:650;font-size:13px}.copilot-details #highlighted-text{margin:12px 0;max-height:280px;overflow:auto;border:1px solid var(--line);background:#0b1932;padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}.copilot-details mark{border-radius:2px;padding:1px;color:#fff3e8}.claim-mark{background:#702f35}.review-mark{background:#6b5124}.copilot-details .source-entry{margin-top:8px}.copilot-details .evidence-quote{border-left:2px solid #f47d31;padding-left:8px}.copilot-details .source-entry .small{border:0;padding:0;margin-top:8px}
