@@ -12,7 +12,7 @@ const cases=[
 ['all findings influence positive verdict',()=>verdict(screen('CAGR 20%',{channel:'advertisement',scheme:'no'}),{verdict:'compliant',reason:'ok'}).label==='Semi-compliant'],
 ['clear return claim',()=>verdict({...screen('15% fix return',{channel:'social',scheme:'yes'}),reviewText:'15% fix return'}).label==='Non-compliant'],
 ['negation conservative',()=>verdict({...screen('Never promise guaranteed returns',{channel:'education',scheme:'no'}),reviewText:'Never promise guaranteed returns'}).label==='Semi-compliant'],
-['source reference integrity',()=>Object.keys(sources).length===16],
+['source reference integrity',()=>Object.keys(sources).length===19],
 ['missing evidence',()=>validateEvidence({}).length>0],
 ['future date rejected',()=>validateEvidence({...valid,date:'2099-01-01'},'2026-12-01').length>0],
 ['valid structural evidence',()=>validateEvidence(valid,'2026-12-01').length===0],
