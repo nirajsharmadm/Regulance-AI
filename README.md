@@ -14,3 +14,6 @@ Roadmap: [Master plan](docs/MASTER-PRODUCT-PLAN.md); prioritize independent sour
 
 ## Intelligence upgrade (2026-12-03)
 Added claim-local context heuristics, explicit draft/final scope, and three SIF mappings from the March 20, 2026 master circular (pages 301, 309–310). Subsequent amendments and expert sign-off pending. 21 targeted mock-AI test groups passed in an in-memory harness; browser, full Node suite and live model accuracy not verified. No new paid services. Local heuristics are not comprehensive; user confirmation and expert review remain necessary.
+
+## Web research for Create Content
+Optional research-before-draft integration using Tavily basic search. Requires free provider key and explicit enable flag; not activated or live-tested. See [setup and limitations](docs/WEB-RESEARCH.md).
