@@ -17,3 +17,6 @@ Added claim-local context heuristics, explicit draft/final scope, and three SIF 
 
 ## Web research for Create Content
 Optional research-before-draft integration using Tavily basic search. Requires free provider key and explicit enable flag; not activated or live-tested. See [setup and limitations](docs/WEB-RESEARCH.md).
+
+## Aegis design system
+Shared robotic visual interface across existing product pages. See [design-system guide](docs/DESIGN-SYSTEM.md) and [UI kit](public/ui-kit.html). Design-only change; no new dependencies or API calls. Browser and deployment verification pending.
