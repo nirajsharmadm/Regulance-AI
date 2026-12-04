@@ -23,3 +23,6 @@ Shared robotic visual interface across existing product pages. See [design-syste
 
 ## Scheme Screener v1
 AMFI published NAV catalog, MFapi historical NAV, filters and comparison of up to four selected scheme codes. No AI quota used. See [methodology and limitations](docs/SCHEME-SCREENER.md). Live integration and commercial data permissions pending.
+
+## Stock Screener V1
+Fundamental research with opt-in BharatStock API and local authorized CSV price workspace. See [activation and restrictions](docs/STOCK-SCREENER.md). No paid services activated; real provider and deployment verification pending.
