@@ -89,5 +89,5 @@ if(mode==='draft'){
 }
 if(!['compliant','semi-compliant','non-compliant'].includes(parsed.verdict)||typeof parsed.reason!=='string'||!parsed.reason.trim())return json(502,{error:'Invalid AI response'});
 return json(200,{verdict:parsed.verdict,reason:parsed.reason.slice(0,600),rewrite:typeof parsed.rewrite==='string'?parsed.rewrite.trim().slice(0,1000):''});
-}catch{return json(stage==='input'?400:502,{error:({input:'Invalid review input',verification:'Bot verification unavailable',quota:'D1 usage counter failed',research:'Web research failed or quota reached; no researched draft was generated',provider:'Gemini connection failed or timed out',response:'Gemini response could not be parsed'})[stage],code:'STAGE_'+stage});}
+}catch(err){if(stage==='research'&&err?.code==='TAVILY_429')return json(429,{error:'Web research rate limit reached',code:'TAVILY_429'});return json(stage==='input'?400:502,{error:({input:'Invalid review input',verification:'Bot verification unavailable',quota:'D1 usage counter failed',research:'Web research failed or quota reached; no researched draft was generated',provider:'Gemini connection failed or timed out',response:'Gemini response could not be parsed'})[stage],code:'STAGE_'+stage});}
 }};
