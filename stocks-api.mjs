@@ -15,8 +15,9 @@ export function stockQuery(input){
  return 'screener?'+p;
 }
 export async function stockRequest(request,env,fetcher=fetch){
- const url=new URL(request.url),enabled=env.ALLOW_STOCK_FUNDAMENTALS==='yes'&&!!env.BHARATSTOCK_API_KEY&&!!env.BETA_DB;
- if(url.pathname==='/api/stocks/status'&&request.method==='GET')return json({enabled});
+ const url=new URL(request.url),checks={activation:env.ALLOW_STOCK_FUNDAMENTALS==='yes',apiKeyConfigured:typeof env.BHARATSTOCK_API_KEY==='string'&&!!env.BHARATSTOCK_API_KEY.trim(),usageLimiterConfigured:!!env.BETA_DB};
+ const enabled=Object.values(checks).every(Boolean);
+ if(url.pathname==='/api/stocks/status'&&request.method==='GET')return json({enabled,checks,build:'stock-v1.1'});
  if(url.pathname!=='/api/stocks/research'||request.method!=='POST')return json({error:'Unknown stock endpoint'},404);
  if(!enabled)return json({error:'Fundamental data provider not activated. Local CSV mode remains available.'},503);
  if(request.headers.get('Origin')!==url.origin)return json({error:'Same-origin request required'},403);
