@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/screen.test.mjs && node tests/multimodal.test.mjs && node tests/context-evidence.test.mjs && node tests/ask-answer.test.mjs && node tests/intelligence.test.mjs && node tests/research.test.mjs && node tests/limit-notice.test.mjs && node tests/fund-data.test.mjs && node tests/fund-analytics.test.mjs && node tests/stock-data.test.mjs && node tests/fund-option.test.mjs",
-    "dev": "python3 -m http.server 8080 --directory public"
+    "test": "node tests/screen.test.mjs && node tests/multimodal.test.mjs && node tests/context-evidence.test.mjs && node tests/ask-answer.test.mjs && node tests/intelligence.test.mjs && node tests/research.test.mjs && node tests/limit-notice.test.mjs && node tests/fund-data.test.mjs && node tests/fund-analytics.test.mjs && node tests/stock-data.test.mjs && node tests/fund-option.test.mjs && node tests/provider-response.test.mjs",
+    "dev": "python3 -m http.server 8080 --directory public",
+    "check": "node scripts/check-foundation.mjs"
   }
 }

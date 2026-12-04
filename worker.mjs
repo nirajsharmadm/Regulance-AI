@@ -1,3 +1,4 @@
+import {parseCompletedResponse} from './public/provider-response.js';
 import {teleprompterRequested,formatTeleprompter} from './public/teleprompter.js';
 import {formats,platforms,validSelection,studioContext} from './public/studio-options.js';
 import {channels,normalizeContext} from './public/context.js';
@@ -75,19 +76,19 @@ stage='provider';
 const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+env.GEMINI_MODEL+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{parts:[{text:JSON.stringify({registry:sources,content:input.text,context,mode,brief,...(research?{webResearch:research}:{}),...(mode==='revise'?{previousScreeningReason:input.reviewReason}:{})})},...(imagePart?[imagePart]:[])]}],generationConfig:{responseMimeType:'application/json',maxOutputTokens:mode==='revise'?8192:useResearch?6144:mode==='draft'||mode==='ask'?3072:1536}}),signal:AbortSignal.timeout(mode==='revise'?45000:25000)});
 if(!res.ok)return json(502,{error:'Gemini returned HTTP '+res.status,code:'GEMINI_'+res.status});
 stage='response';
-const data=await res.json();const parsed=JSON.parse(data.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'{}');if(mode==='ask')return json(200,validateAnswer(parsed,sources));
-if(mode==='revise'){if(data.candidates?.[0]?.finishReason==='MAX_TOKENS')return json(502,{error:'Revision incomplete; try a shorter script'});const revision=validateRevision(parsed,input.text);return json(200,{...revision,reviewRequired:true});}
+const data=await res.json();let parsed;try{parsed=parseCompletedResponse(data);}catch(err){return json(502,{error:err.code?err.message:'Invalid AI response; no result was issued.',code:err.code||'AI_OUTPUT_INVALID'});}if(mode==='ask')return json(200,validateAnswer(parsed,sources));
+if(mode==='revise'){const revision=validateRevision(parsed,input.text);return json(200,{...revision,reviewRequired:true});}
 if(mode==='draft'){
  if(useResearch&&parsed.researchStatus!=='supported')return json(422,{error:'Research retrieved, but a supported draft could not be established. Review the source results and narrow the topic if needed.',code:'INSUFFICIENT_EVIDENCE',researchPreview:researchPreview(research,parsed.checks)});
  let researchResult=null;
  if(useResearch){try{const assembled=assembleResearchDraft(parsed,research);parsed.draft=assembled.draft;parsed.checks=assembled.checks;researchResult=assembled.research;}catch(err){return json(422,{error:'Research evidence validation failed ('+(err.code||'INVALID_MAPPING')+'). No unverified draft was issued.',code:err.code||'INVALID_MAPPING',researchPreview:researchPreview(research)});}}
- if(typeof parsed.draft!=='string'||!parsed.draft.trim()||typeof parsed.checks!=='string')return json(502,{error:'Invalid draft response'});
- const rawDraft=parsed.draft.trim().slice(0,4000);const findings=screen(rawDraft,context).findings.map(f=>({id:f.id,issue:f.issue,source:f.source}));
+ if(typeof parsed.draft!=='string'||!parsed.draft.trim()||parsed.draft.trim().length>4000||typeof parsed.checks!=='string'||parsed.checks.length>1000)return json(502,{error:'Invalid draft response'});
+ const rawDraft=parsed.draft.trim();const findings=screen(rawDraft,context).findings.map(f=>({id:f.id,issue:f.issue,source:f.source}));
  const draft=teleprompter?formatTeleprompter(rawDraft):rawDraft;
  if(teleprompter&&researchResult)researchResult.claims=researchResult.claims.map(c=>({...c,claim:formatTeleprompter(c.claim)}));
  return json(200,{draft,outputStyle:teleprompter?'teleprompter':'standard',checks:parsed.checks.slice(0,1000),findings,approval:'Human review required',...(researchResult?{research:researchResult}:{})});
 }
-if(!['compliant','semi-compliant','non-compliant'].includes(parsed.verdict)||typeof parsed.reason!=='string'||!parsed.reason.trim())return json(502,{error:'Invalid AI response'});
-return json(200,{verdict:parsed.verdict,reason:parsed.reason.slice(0,600),rewrite:typeof parsed.rewrite==='string'?parsed.rewrite.trim().slice(0,1000):''});
+if(!['compliant','semi-compliant','non-compliant'].includes(parsed.verdict)||typeof parsed.reason!=='string'||!parsed.reason.trim()||parsed.reason.trim().length>600)return json(502,{error:'Invalid AI response'});
+return json(200,{verdict:parsed.verdict,reason:parsed.reason.trim(),rewrite:typeof parsed.rewrite==='string'&&parsed.rewrite.trim().length<=1000?parsed.rewrite.trim():''});
 }catch(err){if(stage==='research'&&err?.code==='TAVILY_429')return json(429,{error:'Web research rate limit reached',code:'TAVILY_429'});return json(stage==='input'?400:502,{error:({input:'Invalid review input',verification:'Bot verification unavailable',quota:'D1 usage counter failed',research:'Web research failed or quota reached; no researched draft was generated',provider:'Gemini connection failed or timed out',response:'Gemini response could not be parsed'})[stage],code:'STAGE_'+stage});}
 }};
