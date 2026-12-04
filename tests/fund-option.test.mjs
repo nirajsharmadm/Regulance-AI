@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {matchingGrowth} from '../public/fund-data.js';
+const row={"code":"147945","name":"BANDHAN Small Cap Fund","plan":"Regular","option":"IDCW","amc":"Unspecified","category":"Equity","type":"Open Ended","date":"2026-12-03"};
+const growth={"code":"100001","name":"BANDHAN Small Cap Fund","plan":"Regular","option":"Growth","amc":"Unspecified","category":"Equity","type":"Open Ended","date":"2026-12-03"};
+assert.equal(matchingGrowth(row,[growth]),growth);
+assert.equal(matchingGrowth(row,[{...growth,plan:'Direct'}]),null);
+assert.equal(matchingGrowth(row,[growth,{...growth,code:'100002'}]),null);
+assert.equal(matchingGrowth(row,[{...growth,date:'2025-12-03'}]),null);
+assert.equal(matchingGrowth(row,[{...growth,name:'Bandhan Mid Cap Fund'}]),null);
+assert.equal(matchingGrowth({...row,plan:'Unspecified'},[growth]),null);
+assert.equal(matchingGrowth(row,[{...growth,amc:'Different AMC'}]),null);
+const legacy={...growth,name:'Bandhan Small Cap Fund - Regular Plan - Growth'};assert.equal(matchingGrowth(row,[legacy]),legacy);
