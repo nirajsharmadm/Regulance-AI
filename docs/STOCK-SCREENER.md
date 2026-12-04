@@ -12,3 +12,7 @@ Online returns only whitelisted identifiers, sector, dated metrics and stale fla
 Local CSV: import authorized files only, up to 30 and 20 MiB total / 150,000 records. NSE UDiFF EQ rows or generic symbol,date,close[,volume,prev_close,exchange,name,isin]. Generic missing exchange defaults to NSE, stated in the UI. Chart and moving averages use available observations (not necessarily consecutive trading days); no automatic corporate-action or dividend adjustment. Data remains in browser memory, no server upload. Conflicting closes excluded; mixed ISINs suppress chart and moving averages. No sample data inserted.
 
 Verification: 40 synthetic assertions passed in JS harness. Real API, full Node tests, browser rendering and deployment not yet verified. Provider rights, public abuse resistance and data reliability need review before commercial launch.
+
+
+## Temporarily paused — 4 December 2026
+Removed homepage card, restored four-module layout, redirected the public stock page and disabled all stock API routes before provider or quota access. Implementation and tests are retained in the repository and the original page is recoverable from Git history (commit f27d5d22cbf02942383fe1dc40fa0ba8aa99084a). To restore, review provider integration and permissions, restore the page, route and dashboard card, then test before deployment. Cloudflare credentials are not modified by these changes; optionally set ALLOW_STOCK_FUNDAMENTALS=no in Production. Live deployment not verified.
