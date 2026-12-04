@@ -18,10 +18,10 @@ export function normalizeSearch(raw){
  return out.sort((a,b)=>Number(b.official)-Number(a.official)).map((x,i)=>({id:'W'+(i+1),...x}));
 }
 export async function searchWeb(text,apiKey,fetcher=fetch){
- const query=text.trim().replace(/\s+/g,' ').slice(0,360);
+ const query=buildSearchQuery(text);
  if(!query)throw Error('A public research topic is required.');
- const recent=needsResearch(text);
- const response=await fetcher('https://api.tavily.com/search',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({query,search_depth:'basic',max_results:6,topic:'general',include_published_date:true,include_answer:false,include_raw_content:false,include_images:false,auto_parameters:false,...(recent?{time_range:'month'}:{})}),signal:AbortSignal.timeout(12000)});
+ const recent=needsResearch(query);
+ const response=await fetcher('https://api.tavily.com/search',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({query,search_depth:'basic',max_results:6,topic:'general',include_published_date:true,include_answer:false,include_raw_content:false,include_images:false,auto_parameters:false,...(recent&&!/\b(?:19|20)\d{2}\b/u.test(query)?{time_range:'month'}:{})}),signal:AbortSignal.timeout(12000)});
  if(!response.ok)throw Error('Web search HTTP '+response.status);
  const sources=normalizeSearch(await response.json());
  if(!sources.length)throw Error('No usable source excerpts were returned.');
@@ -78,4 +78,18 @@ export function assembleResearchDraft(parsed,research){
  if(draft.length>4000)researchError('DRAFT_TOO_LONG');
  const used=new Set(claims.flatMap(c=>c.evidence.map(e=>e.sourceId)));
  return {draft,checks:parsed.checks.slice(0,1000),research:{searchedAt:research.searchedAt,claims,sources:research.sources.filter(s=>used.has(s.id)).map(({excerpt,evidence,...s})=>s),note:'Evidence IDs resolve to original search excerpts. Check source relevance, dates and all factual claims independently before publication. This is not a live market data feed or verified fact-check.'}};
+}
+// Strip writing instructions from search queries, but retain the requested subject.
+export function buildSearchQuery(text){
+ const original=text.trim().replace(/\s+/g,' ');
+ let q=original;
+ const lead=q.match(/^(?:please\s+)?(?:create|write|draft|generate|prepare|make)\b.{0,160}?\b(?:on|about|regarding|covering)\s+(.+)$/iu);
+ if(lead)q=lead[1];
+ q=q.split(/(?:[.!?]\s+|;\s*)(?=(?:research|prioriti[sz]e|include|use|provide|keep|ensure|maintain|verify|cite|make|write|give|avoid|follow)\b)/iu)[0];
+ q=q.replace(/(?:,\s*|\s+)(?:prioriti[sz]e official sources|include accurate dates and figures|provide source references separately|use a curiosity-driven hook|research recent developments)(?:[.,;]|$)/giu,' ');
+ q=q.replace(/\b(?:research|search)\s+(?:the\s+)?(?:web|internet)\s+(?:for|on|about)\s+/iu,'').replace(/[.!?]+$/u,'').trim();
+ return (q.length>=8?q:original).slice(0,360);
+}
+export function researchPreview(research,reason=''){
+ return {query:research.query,searchedAt:research.searchedAt,reason:typeof reason==='string'?reason.slice(0,600):'',sources:research.sources.map(s=>({id:s.id,title:s.title,url:s.url,domain:s.domain,official:s.official,publishedDate:s.publishedDate,snippet:s.excerpt.slice(0,240)})),note:'Retrieved search results, not verified findings or a completed draft.'};
 }
