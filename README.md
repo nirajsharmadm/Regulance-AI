@@ -6,7 +6,7 @@ MFD-first AI content and preliminary compliance assistant. Three primary actions
 - **Ask Regulance** — regulatory Q&A from the existing preliminary registry with server-validated source IDs, or clearly labeled general mutual fund education. Insufficient coverage returns a safe fallback. Citation existence does not establish answer accuracy or legal applicability.
 - **Knowledge Centre** — 19 curated mappings, official document links, and manual scheme evidence workspace.
 
-No live scheme database, full regulatory document ingestion, current-law verification, PDF screening, actual image generation, chat history or formal approval system. AI answers and drafts require independent verification. Source currency and October 2026 amendment reconciliation remain pending. All AI modes share the existing free-tier quota of 20 requests per UTC day, subject to provider quotas; no billing change. Public/synthetic data only. No automated sending.
+No proprietary scheme database, full regulatory document ingestion, current-law verification, PDF screening, actual image generation, chat history or formal approval system. AI answers and drafts require independent verification. Source currency and October 2026 amendment reconciliation remain pending. All AI modes share the existing free-tier quota of 20 requests per UTC day, subject to provider quotas; no billing change. Public/synthetic data only. No automated sending.
 
 Development: `npm test` runs synthetic regression suites. The v2 architecture passed 18 targeted in-memory integration/static checks, plus 6 answer validation checks; full Node suite, mobile browser, Cloudflare deployment and real Gemini responses were not verified in this execution.
 
@@ -20,3 +20,6 @@ Optional research-before-draft integration using Tavily basic search. Requires f
 
 ## Aegis design system
 Shared robotic visual interface across existing product pages. See [design-system guide](docs/DESIGN-SYSTEM.md) and [UI kit](public/ui-kit.html). Design-only change; no new dependencies or API calls. Browser and deployment verification pending.
+
+## Scheme Screener v1
+AMFI published NAV catalog, MFapi historical NAV, filters and comparison of up to four selected scheme codes. No AI quota used. See [methodology and limitations](docs/SCHEME-SCREENER.md). Live integration and commercial data permissions pending.
