@@ -1,3 +1,4 @@
+import {HANDOFF_KEY,createHandoff} from './scheme-handoff.js';
 import {processingView} from './processing-view.js?v=aegis3';
 import {riskStats,rollingStats,sipSimulation,customBounds,toCsv} from './fund-analytics.js';
 import {filterCatalog,compareHistories,navReturn,periodBounds,DAY,HISTORY_BASE,matchingGrowth} from './fund-data.js?v=2.4';
@@ -90,7 +91,7 @@ async function analyse(rows){
   const links=el('div',undefined,'fund-legend');for(const row of rows){const link=el('a','History source '+row.code+' ↗');link.href=HISTORY_BASE+row.code;link.target='_blank';link.rel='noopener noreferrer';links.append(link);}$('fund-metrics').append(links);
   const warnings=[];if(rows.some(r=>r.category!==rows[0].category))warnings.push('Different categories: risk profiles may not be comparable.');if(rows.some((r,i)=>r.date!==hist[i].data.at(-1).date))warnings.push('AMFI and history dates differ; metrics use historical data only.');if(rows.some((r,i)=>r.date===hist[i].data.at(-1).date&&Math.abs(r.nav-hist[i].data.at(-1).nav)>Math.max(.0001,r.nav*.00001)))warnings.push('Same-date NAV discrepancy: verify source values before relying on results.');if(comparison.end&&(Date.now()-Date.parse(comparison.end))/DAY>7)warnings.push('Historical comparison end date may be stale.');
   $('fund-method').textContent=warnings.join(' ')+' Returns up to one year are absolute NAV changes; longer periods are annualized using actual elapsed days / 365.25. Start uses a shared observation on or within seven days before the target date; missing periods remain N/A. Growth-option NAV only. No benchmark, tax or transaction-cost adjustment.';
-  $('fund-chart-controls').hidden=false;chart();showOptionNotice(rows);if(rows.some(r=>r.option==='Growth'))initAdvanced();$('fund-export-actions').hidden=false;
+  $('fund-chart-controls').hidden=false;chart();showOptionNotice(rows);if(rows.some(r=>r.option==='Growth'))initAdvanced();$('fund-export-actions').hidden=false;$('fund-create-content').hidden=rows.length!==1;$('fund-handoff-status').textContent=rows.length!==1?'Open a single scheme to create source notes.':'';
  }catch(err){$('fund-summary').hidden=true;$('fund-summary').replaceChildren();$('fund-analysis-status').textContent='Analysis unavailable: '+err.message;$('fund-metrics').replaceChildren();$('fund-chart-controls').hidden=true;$('fund-advanced').hidden=true;$('fund-option-notice').hidden=true;$('fund-export-actions').hidden=true;analysis=null;}finally{lock(false);}
 }
 $('fund-analyse').onclick=()=>analyse([...selected.values()]);
@@ -161,6 +162,14 @@ function reportRows(){
 }
 $('fund-export-csv').onclick=()=>{if(!analysis)return;const url=URL.createObjectURL(new Blob([toCsv(reportRows())],{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=url;a.download='regulance-nav-research-'+(analysis.comparison.end||'undated')+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $('fund-print').onclick=()=>{if(analysis)window.print();};
+$('fund-create-content').onclick=()=>{
+ if(busy||!analysis||analysis.rows.length!==1)return;
+ try{
+  const value=createHandoff(analysis.rows[0],analysis.hist[0]);
+  sessionStorage.setItem(HANDOFF_KEY,JSON.stringify(value));
+  location.assign('./content-studio.html#scheme-notes');
+ }catch(err){$('fund-handoff-status').textContent='Unable to transfer scheme notes. '+String(err.message||'Browser storage unavailable').slice(0,180)+'. Use the CSV export or add source notes manually.';}
+};
 
 // Open directly into the catalog; no initial confirmation click.
 loadCatalog();
