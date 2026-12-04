@@ -190,3 +190,14 @@ footer span:first-child{color:var(--hud)}
 
 /* Incomplete review is not a compliance classification. */
 .verdict.review-incomplete{color:var(--hud);background:var(--input);border-color:#416f91;border-left-color:var(--hud)}
+
+/* AEGIS / quota alert. No output panel behind a rate-limit notice. */
+.ai-limit-dialog{box-sizing:border-box;width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;margin:auto;padding:26px;border:1px solid #a66b39;border-top:3px solid var(--orange);border-radius:14px;background:linear-gradient(145deg,#142840,#09172c);color:var(--white);box-shadow:0 24px 80px #0009,0 0 30px #ff9b4815;text-align:center;font-family:var(--font-ui)}
+.ai-limit-dialog::backdrop{background:#020810c9;backdrop-filter:blur(5px)}
+.ai-limit-kicker{font:600 10px/1.5 var(--font-mono);letter-spacing:.14em;color:var(--orange-light)}
+.ai-limit-icon{display:grid;place-items:center;width:58px;height:58px;margin:20px auto 14px;border:1px solid var(--orange);border-radius:14px;background:#ff9b4815;color:var(--orange-light);font:700 31px/1 var(--font-mono);box-shadow:0 0 20px #ff9b4824}
+.ai-limit-dialog h2{margin:0 0 12px;font-size:25px;color:var(--white)}
+.ai-limit-dialog p{margin:0 0 12px;line-height:1.65}
+.ai-limit-dialog .ai-limit-detail{font-size:13px;color:var(--muted);margin-bottom:22px}
+.ai-limit-dialog .primary{width:100%;margin:0;justify-content:center}
+@media(forced-colors:active){.ai-limit-dialog{border:2px solid CanvasText}}
