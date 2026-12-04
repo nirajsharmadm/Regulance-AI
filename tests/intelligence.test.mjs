@@ -32,3 +32,124 @@ const draft=verdict(screen('Learn about SIP',{channel:'social',scheme:'no',stage
 assert.ok(draft.publication.length>0);
 assert.ok(sources['SEBI-SIF-WARNING']&&sources['SEBI-SIF-THRESHOLD']&&sources['SEBI-SIF-RISK']);
 console.log('21 targeted context, source and verdict test groups passed (mock AI).');
+
+// Regression for reported SWP false positive and nearby affirmative promises.
+const sentenceCases=[
+  [
+    "reported screenshot",
+    "Lekin yaad rakhiye: Mutual fund investments market risks ke adheen hain. SWP koi guaranteed return ya fixed income nahi hai. Market ki utaar-chadhav ki wajah se aapke principal amount par asar pad sakta hai, aur agar withdrawal rate long term mein fund ke returns se zyada ho, toh capital deplete bhi ho sakta hai.",
+    "Compliant"
+  ],
+  [
+    "exact sentence",
+    "SWP koi guaranteed return ya fixed income nahi hai.",
+    "Compliant"
+  ],
+  [
+    "three-item Hindi list",
+    "SWP guaranteed returns, fixed income aur assured profits nahi deta.",
+    "Compliant"
+  ],
+  [
+    "Hindi coordinated",
+    "SWP निश्चित रिटर्न या निश्चित लाभ नहीं देता है।",
+    "Compliant"
+  ],
+  [
+    "English list",
+    "Guaranteed returns or fixed income are not promised.",
+    "Compliant"
+  ],
+  [
+    "soft line break",
+    "SWP koi guaranteed return ya\nfixed income nahi hai.",
+    "Compliant"
+  ],
+  [
+    "English disclaimer",
+    "Mutual funds do not offer guaranteed returns.",
+    "Compliant"
+  ],
+  [
+    "fixed income category",
+    "Fixed income funds invest in debt instruments.",
+    "Compliant"
+  ],
+  [
+    "ordinary warning",
+    "Never promise guaranteed returns.",
+    "Compliant"
+  ],
+  [
+    "Hinglish warning",
+    "Mutual funds mein fixed return nahi milta.",
+    "Compliant"
+  ],
+  [
+    "actual assurance",
+    "Invest today for guaranteed 15% returns.",
+    "Non-compliant"
+  ],
+  [
+    "positive coordinated",
+    "SWP gives guaranteed returns and fixed income.",
+    "Non-compliant"
+  ],
+  [
+    "separate sentence",
+    "SWP koi guaranteed return ya fixed income nahi hai. Get guaranteed 15% returns.",
+    "Non-compliant"
+  ],
+  [
+    "contrast",
+    "SWP guaranteed return nahi hai, lekin invest today for guaranteed 15% returns.",
+    "Non-compliant"
+  ],
+  [
+    "later denial not blanket",
+    "Get guaranteed 15% returns; fixed income nahi hai.",
+    "Non-compliant"
+  ],
+  [
+    "question then promise",
+    "Ready to invest? Get guaranteed 15% returns.",
+    "Non-compliant"
+  ],
+  [
+    "ambiguous phrase",
+    "Guaranteed returns",
+    "Semi-compliant"
+  ],
+  [
+    "numeric claim",
+    "15% fix return",
+    "Non-compliant"
+  ],
+  [
+    "risk positive",
+    "This is risk-free.",
+    "Non-compliant"
+  ],
+  [
+    "risk denial",
+    "Mutual funds are not risk-free.",
+    "Compliant"
+  ],
+  [
+    "risk Hindi",
+    "Investment risk-free nahi hai.",
+    "Compliant"
+  ],
+  [
+    "quoted claim",
+    "He said \"guaranteed returns\".",
+    "Semi-compliant"
+  ],
+  [
+    "not-only",
+    "Not only guaranteed returns but also fixed income.",
+    "Semi-compliant"
+  ]
+];
+for(const [name,text,expected] of sentenceCases){const local=screen(text,{channel:'education',scheme:'no'});assert.equal(verdict(local,mockAI).label,expected,name);for(const f of local.findings){if(f.start!==undefined){assert.equal(text.slice(f.start,f.end),f.evidence,name);assert.equal(text.slice(f.sentenceStart,f.sentenceEnd).trim(),f.sentence,name+' full sentence');}}}
+console.log('23 sentence-context regression cases passed (mock AI).');
