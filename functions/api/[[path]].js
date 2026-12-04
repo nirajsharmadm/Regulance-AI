@@ -1,6 +1,8 @@
 import worker from '../../worker.mjs';
 import {fundsRequest} from '../../funds-api.mjs';
+import {stockRequest} from '../../stocks-api.mjs';
 export async function onRequest({request,env}){
+  if(new URL(request.url).pathname.startsWith('/api/stocks/'))return stockRequest(request,env);
   if(new URL(request.url).pathname.startsWith('/api/funds/'))return fundsRequest(request);
   // Fail closed until a D1 binding is configured. Store only aggregate request counts.
   const limiter=env.BETA_DB?{async limit(){
