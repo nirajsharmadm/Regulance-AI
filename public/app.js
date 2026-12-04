@@ -23,7 +23,7 @@ function showFindings(v){
  const original=$('content').value;
  if(findings.length){$('findings-area').hidden=false;$('finding-count').textContent='('+findings.length+')';
  const spans=findings.filter(f=>Number.isInteger(f.start)&&Number.isInteger(f.end)&&f.start>=0&&f.end<=original.length&&original.slice(f.start,f.end)===f.evidence).sort((x,y)=>x.start-y.start||y.end-x.end);
- if(spans.length){let pos=0;for(const f of spans){if(f.start<pos)continue;$('highlighted-text').append(document.createTextNode(original.slice(pos,f.start)));const mark=node('mark',original.slice(f.start,f.end),f.severity==='claim'?'claim-mark':'review-mark');$('highlighted-text').append(mark);pos=f.end;}$('highlighted-text').append(document.createTextNode(original.slice(pos)));}else $('highlighted-text').textContent='No exact local text span identified for these checks.';
+ if(spans.length){let pos=0;for(const f of spans){if(f.start<pos)continue;$('highlighted-text').append(document.createTextNode(original.slice(pos,f.start)));const mark=node('mark',original.slice(f.start,f.end),f.severity==='claim'?'claim-mark':'review-mark');mark.title=f.sentence||f.evidence;$('highlighted-text').append(mark);pos=f.end;}$('highlighted-text').append(document.createTextNode(original.slice(pos)));}else $('highlighted-text').textContent='No exact local text span identified for these checks.';
  $('finding-cards').append(...findings.slice(0,25).map(findingCard));if(findings.length>25)$('finding-cards').append(node('p','Showing first 25 local findings.','small'));
  }
  if(publication.length){$('publication-area').hidden=false;$('publication-checks').append(...publication.map(findingCard));}
