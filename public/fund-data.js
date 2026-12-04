@@ -75,3 +75,17 @@ export function filterCatalog(rows,{query='',amc='',category='',plan='',option='
  const latest=rows.reduce((a,r)=>r.date>a?r.date:a,'');
  return rows.filter(r=>(!recent||(Date.parse(latest)-Date.parse(r.date))/DAY<=14)&&(!amc||r.amc===amc)&&(!category||r.category===category)&&(!plan||r.plan===plan)&&(!option||r.option===option)&&terms.every(t=>(r.name+' '+r.code+' '+r.amc+' '+r.plan+' '+r.option).toLowerCase().includes(t))).sort((a,b)=>a.name.localeCompare(b.name)||a.code.localeCompare(b.code));
 }
+
+// Conservative same-scheme, same-plan matching; never silently substitute a different code.
+function baseSchemeName(name){
+ return String(name||'').normalize('NFKC').toLowerCase().trim()
+ .replace(/\s*[-–—/]\s*(?:income distribution cum capital withdrawal|idcw|dividend|growth)(?:\s+(?:option|payout|reinvestment|payout\/reinvestment))*\s*$/u,'')
+ .replace(/\s*[-–—/]\s*(?:direct|regular)(?:\s+plan)?\s*$/u,'')
+ .replace(/\s+/gu,' ').trim();
+}
+export function matchingGrowth(row,catalog){
+ if(!row||row.option==='Growth'||!['Direct','Regular'].includes(row.plan))return null;
+ const base=baseSchemeName(row.name);if(!base)return null;
+ const matches=catalog.filter(r=>r.code!==row.code&&r.option==='Growth'&&r.plan===row.plan&&r.amc===row.amc&&r.category===row.category&&r.type===row.type&&baseSchemeName(r.name)===base&&Math.abs(Date.parse(r.date)-Date.parse(row.date))<=14*DAY);
+ return matches.length===1?matches[0]:null;
+}
