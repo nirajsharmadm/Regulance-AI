@@ -1,3 +1,4 @@
+import {processingView} from './processing-view.js';
 import {riskStats,rollingStats,sipSimulation,customBounds,toCsv} from './fund-analytics.js';
 import {filterCatalog,compareHistories,navReturn,periodBounds,DAY,HISTORY_BASE} from './fund-data.js';
 const $=id=>document.getElementById(id), el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -25,8 +26,10 @@ function render(){
  for(const row of selected.values()){const b=el('button',row.name+' · '+row.plan+' · '+row.code+' ×','secondary-action');b.type='button';b.disabled=busy;b.onclick=()=>toggle(row,false);$('fund-selected').append(b);}
  $('fund-analyse').disabled=busy||selected.size===0;
 }
-$('fund-load').onclick=async()=>{
+async function loadCatalog(){
  if(busy)return;lock(true);$('fund-status').textContent='Retrieving AMFI NAV catalog…';
+ const initial=!catalog.length;$('fund-load').hidden=initial;
+ if(initial){const view=processingView('Loading scheme data…','Retrieving the published AMFI NAV catalog.');view.querySelector('.processing-kicker').textContent='REGULANCE / MARKET DATA';$('fund-loading').replaceChildren(view);$('fund-loading').hidden=false;}
  try{const result=await load('catalog');if(!Array.isArray(result.rows)||!result.rows.length)throw Error('Empty catalog');catalog=result.rows;selected.clear();cache.clear();invalidate();
  options('fund-amc',[...new Set(catalog.map(r=>r.amc))].sort(),'All AMCs');
  options('fund-category',[...new Set(catalog.map(r=>r.category))].sort(),'All categories');
@@ -34,8 +37,9 @@ $('fund-load').onclick=async()=>{
  const latest=catalog.reduce((a,b)=>b.date>a?b.date:a,'');const stale=(Date.now()-Date.parse(latest))/DAY>7;
  $('fund-status').textContent=catalog.length.toLocaleString('en-IN')+' NAV records · newest published date '+latest+' · retrieved '+new Date(result.retrievedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST'+(stale?' · Warning: catalog may be stale.':'');
  refresh();
- }catch(err){$('fund-status').textContent='Catalog unavailable: '+err.message+(catalog.length?' · Previously loaded records remain visible.':'');}finally{lock(false);}
-};
+ }catch(err){$('fund-status').textContent='Catalog unavailable: '+err.message+(catalog.length?' · Previously loaded records remain visible.':'');$('fund-load').textContent=catalog.length?'Refresh catalog':'Retry loading';}finally{$('fund-loading').hidden=true;$('fund-loading').replaceChildren();$('fund-load').hidden=false;lock(false);}
+}
+$('fund-load').onclick=loadCatalog;
 for(const id of ['fund-query','fund-amc','fund-category','fund-plan','fund-option','fund-recent'])$(id).addEventListener(id==='fund-query'?'input':'change',()=>{if(!busy)refresh();});
 $('fund-prev').onclick=()=>{page--;render();};$('fund-next').onclick=()=>{page++;render();};
 function cell(tr,text,head=false){tr.append(el(head?'th':'td',text));}
@@ -143,3 +147,6 @@ function reportRows(){
 }
 $('fund-export-csv').onclick=()=>{if(!analysis)return;const url=URL.createObjectURL(new Blob([toCsv(reportRows())],{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=url;a.download='regulance-nav-research-'+(analysis.comparison.end||'undated')+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $('fund-print').onclick=()=>{if(analysis)window.print();};
+
+// Open directly into the catalog; no initial confirmation click.
+loadCatalog();
