@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {screen,sources} from '../public/engine.js';
 import {verdict} from '../public/verdict.js';
 const mockAI={verdict:'compliant',reason:'Mock contextual review; not a live AI test.'};
+const mockFor=expected=>expected==='Non-compliant'?{verdict:'non-compliant',reason:'Mock confirmed violation'}:mockAI;
 const cases=[
  ['ordinary education','SIP allows periodic investing.',{},'Compliant'],
  ['english warning','Never promise guaranteed returns.',{channel:'education',scheme:'no'},'Compliant'],
@@ -23,11 +24,11 @@ const cases=[
 ];
 for(const [name,text,context,expected] of cases){
  const local=screen(text,context);
- assert.equal(verdict(local,mockAI).label,expected,name);
+ assert.equal(verdict(local,mockFor(expected)).label,expected,name);
  for(const f of local.findings){assert.ok(!f.source||Object.hasOwn(sources,f.source),name+' source');if(f.start!==undefined)assert.equal(text.slice(f.start,f.end),f.evidence,name+' evidence');}
 }
-assert.equal(verdict(screen('SIP allows periodic investing.',{})).label,'Semi-compliant','no local green without AI');
-assert.equal(verdict(screen('Ready to invest? Get guaranteed 15% returns.',{})).label,'Non-compliant');
+assert.equal(verdict(screen('SIP allows periodic investing.',{})).label,'Review incomplete','no verdict without AI');
+assert.equal(verdict(screen('Ready to invest? Get guaranteed 15% returns.',{})).label,'Review incomplete');
 const draft=verdict(screen('Learn about SIP',{channel:'social',scheme:'no',stage:'draft'}),mockAI);
 assert.ok(draft.publication.length>0);
 assert.ok(sources['SEBI-SIF-WARNING']&&sources['SEBI-SIF-THRESHOLD']&&sources['SEBI-SIF-RISK']);
@@ -151,5 +152,22 @@ const sentenceCases=[
     "Semi-compliant"
   ]
 ];
-for(const [name,text,expected] of sentenceCases){const local=screen(text,{channel:'education',scheme:'no'});assert.equal(verdict(local,mockAI).label,expected,name);for(const f of local.findings){if(f.start!==undefined){assert.equal(text.slice(f.start,f.end),f.evidence,name);assert.equal(text.slice(f.sentenceStart,f.sentenceEnd).trim(),f.sentence,name+' full sentence');}}}
+for(const [name,text,expected] of sentenceCases){const local=screen(text,{channel:'education',scheme:'no'});assert.equal(verdict(local,mockFor(expected)).label,expected,name);for(const f of local.findings){if(f.start!==undefined){assert.equal(text.slice(f.start,f.end),f.evidence,name);assert.equal(text.slice(f.sentenceStart,f.sentenceEnd).trim(),f.sentence,name+' full sentence');}}}
 console.log('23 sentence-context regression cases passed (mock AI).');
+
+// No local-only compliance verdict, even when a stale heuristic flags a claim.
+const denial=screen('SWP koi guaranteed return ya fixed income nahi hai.',{});
+assert.equal(verdict(denial).label,'Review incomplete');
+assert.equal(verdict(denial).findings.length,0);
+assert.equal(verdict(denial,mockAI).label,'Compliant');
+const direct=screen('Invest today for guaranteed 15% returns.',{});
+assert.equal(verdict(direct).label,'Review incomplete');
+assert.ok(verdict(direct).findings.every(f=>f.severity==='review'));
+assert.equal(verdict(direct,mockAI).label,'Semi-compliant');
+assert.equal(verdict(direct,mockFor('Non-compliant')).label,'Non-compliant');
+const stale={findings:[{id:'returns',severity:'claim',evidence:'guaranteed return',issue:'Possible claim'}]};
+assert.equal(verdict(stale).label,'Review incomplete');
+assert.equal(verdict(stale).findings[0].severity,'review');
+assert.equal(verdict(stale,mockAI).label,'Semi-compliant');
+assert.equal(verdict(denial,{verdict:'bad',reason:'invalid'}).label,'Review incomplete');
+console.log('11 fallback and disagreement regression assertions passed.');
