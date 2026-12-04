@@ -6,3 +6,6 @@ Added maximum observed drawdown, annualized standard deviation of monthly simple
 
 ## V2.1 — interface cleanup
 Removed the standalone manual evidence form and its page script. Existing NAV analytics remain unchanged. Content Studio retains its scheme-specific source requirements; automated scheme-to-draft handoff is not yet implemented. Legacy evidence helpers remain available for existing tests.
+
+## V2.4 — option-aware analysis
+Default catalog filter Growth, all options remain selectable. Non-Growth histories show available NAV observations and raw rupee NAV chart, explicitly excluding distributions; all-non-Growth selections omit unsupported return/risk/SIP tables. Unique same-name, same-plan, category/type and AMC matching Growth alternatives may be opened explicitly (no substitution). Mixed comparisons retain Growth metrics and explain unavailable non-Growth cells. CSV/print remain accessible. Distribution-adjusted IDCW analytics require actual dated distributions and reinvestment assumptions; not connected. Eight synthetic matching checks passed; browser and real catalog matching unverified.
