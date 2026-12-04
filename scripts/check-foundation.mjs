@@ -1,5 +1,5 @@
 // Offline foundation gate: Node 20+, no npm install, no API credentials.
-import {readdirSync, readFileSync, existsSync, statSync} from 'node:fs';
+import {readdirSync, readFileSync, existsSync} from 'node:fs';
 import {resolve, dirname, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
@@ -16,7 +16,7 @@ function run(args,label){
  if(result.error||result.status!==0)errors.push(label+(result.error?': '+result.error.message:''));
 }
 for(const f of js)run(['--check',f],'Syntax: '+relative(root,f));
-const pages=files.filter(f=>f.endsWith('.html')&&f.startsWith(resolve(root,'public')+'/'));
+const pages=walk(resolve(root,'public')).filter(f=>f.endsWith('.html'));
 for(const page of pages){
  const html=readFileSync(page,'utf8');
  if(!/<title>[^<]+<\/title>/i.test(html))errors.push(relative(root,page)+': missing title');
