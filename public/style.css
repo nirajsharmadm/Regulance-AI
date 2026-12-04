@@ -157,3 +157,29 @@ footer span:first-child{color:var(--hud)}
 @media(max-width:360px){.command-intro{grid-template-columns:minmax(0,1fr)}.command-core{display:none}.ds-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.core-action:hover,.core-action[aria-expanded=true]{transform:none}}
 @media(forced-colors:active){.verdict,.panel,.core-action,.secondary-action,.primary{border:1px solid CanvasText}.core-action .core-icon{color:CanvasText}button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid Highlight}}
+
+/* AEGIS / shared AI processing console — indeterminate, not a percentage. */
+.processing-view{position:relative;isolation:isolate;overflow:hidden;display:grid;justify-items:center;gap:8px;min-height:328px;padding:20px 14px 22px;border:1px solid #416f91;border-radius:12px;text-align:center;background:radial-gradient(ellipse at 50% 44%,#1d4d7844,transparent 68%),linear-gradient(#507fb612 1px,transparent 1px),linear-gradient(90deg,#507fb612 1px,transparent 1px),#09172c;background-size:auto,22px 22px,22px 22px,auto;box-shadow:inset 0 0 36px #02081066}
+.processing-view::before,.processing-view::after{content:"";position:absolute;width:19px;height:19px;pointer-events:none}
+.processing-view::before{top:6px;left:6px;border-top:2px solid var(--hud);border-left:2px solid var(--hud)}
+.processing-view::after{bottom:6px;right:6px;border-bottom:2px solid var(--orange);border-right:2px solid var(--orange)}
+.processing-kicker{color:var(--hud);font:600 10px/1.5 var(--font-mono);letter-spacing:.17em}
+.processing-visual{color:var(--hud);width:min(100%,320px);max-width:100%;filter:drop-shadow(0 0 8px #69d6ff25)}
+.processing-core-svg{display:block;width:100%;height:auto;overflow:visible}
+.processing-orbit,.processing-orbit-inner{transform-origin:160px 100px;transform-box:view-box}
+.processing-orbit{animation:processing-rotate 8s linear infinite}
+.processing-orbit-inner{animation:processing-rotate 13s linear infinite reverse}
+.processing-heart,.processing-nodes{animation:processing-pulse 2.8s ease-in-out infinite}
+.processing-nodes{animation-delay:-1.4s}
+.processing-scan{animation:processing-sweep 3.2s ease-in-out infinite}
+.processing-title{margin:0;color:var(--white);font-size:18px;font-weight:700;letter-spacing:-.025em;overflow-wrap:anywhere}
+.processing-detail{margin:0;max-width:34ch;color:var(--muted);font-size:12px;line-height:1.6}
+.processing-stream{position:relative;width:min(72%,240px);height:4px;overflow:hidden;border-radius:3px;background:#203c58;margin-top:10px}
+.processing-stream span{position:absolute;width:32%;height:100%;border-radius:3px;background:linear-gradient(90deg,transparent,var(--hud),var(--orange),transparent);animation:processing-flow 1.8s ease-in-out infinite}
+@keyframes processing-rotate{to{transform:rotate(360deg)}}
+@keyframes processing-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes processing-sweep{0%,100%{transform:translateY(-34px);opacity:.25}50%{transform:translateY(34px);opacity:.85}}
+@keyframes processing-flow{from{transform:translateX(-100%)}to{transform:translateX(320%)}}
+@media(max-width:680px){.processing-view{min-height:0;padding:18px 10px}.processing-visual{width:min(100%,260px)}.processing-title{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.processing-view *{animation:none!important}.processing-stream span{width:100%;transform:none;opacity:.65}}
+@media(forced-colors:active){.processing-view{border:1px solid CanvasText}.processing-visual{color:CanvasText;filter:none}}
