@@ -1,3 +1,4 @@
+import {processingView} from './processing-view.js';
 import {AI_ENDPOINT} from './ai-config.js';
 import {normalizeContext} from './context.js';
 import {screen,sources} from './engine.js';
@@ -115,7 +116,7 @@ function encodeFile(file){return new Promise((resolve,reject)=>{const reader=new
 function unavailable(local,message){if(local)render(verdict(local));else{$('result').replaceChildren(node('p','Review unavailable','verdict semi-compliant'),node('h3','Why'),node('p','The image has not been analysed. No compliance verdict can be issued without contextual AI.','reason'));}$('note').textContent=message;}
 $('form').onsubmit=async e=>{e.preventDefault();if(busy||!mode||!$('ack').checked)return;const text=$('content').value;const context=normalizeContext({channel:$('channel').value,scheme:$('scheme').value,medium:$('medium').value,audience:$('audience').value,stage:$('stage').value});const selectedMode=mode;let local=null,file=null;
  try{if(selectedMode==='text')local={...screen(text,context),reviewText:text};else{file=selectedImage;const error=fileError(file);if(error)throw Error(error);}}catch(err){$('note').textContent=err.message;return;}
- stopCamera();lock(true);hideRewrite();$('review-output').hidden=false;$('result').replaceChildren(node('p','Reviewing content…','empty'));$('note').textContent='';
+ stopCamera();lock(true);hideRewrite();$('review-output').hidden=false;$('result').replaceChildren(processingView('Scanning your content…','Checking wording and applicable context.'));$('note').textContent='';
  try{const config=await status();if(!config?.publicAIEnabled||(selectedMode==='creative'&&!config.creativeScanner)){unavailable(local,'Contextual AI is temporarily unavailable.');return;}
  const image=file?await encodeFile(file):undefined;const proof=await token(config);
  const response=await fetch(remote+'/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:selectedMode,text,context,image,consent:true,turnstileToken:proof}),signal:AbortSignal.timeout(40000)});const data=await response.json();
