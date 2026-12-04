@@ -183,3 +183,7 @@ footer span:first-child{color:var(--hud)}
 @media(max-width:680px){.processing-view{min-height:0;padding:18px 10px}.processing-visual{width:min(100%,260px)}.processing-title{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.processing-view *{animation:none!important}.processing-stream span{width:100%;transform:none;opacity:.65}}
 @media(forced-colors:active){.processing-view{border:1px solid CanvasText}.processing-visual{color:CanvasText;filter:none}}
+
+/* AEGIS / teleprompter-ready output */
+#draft-output .teleprompter-copy{font-size:clamp(16px,1.5vw,19px);line-height:1.8;white-space:pre-wrap;background:var(--input);border:1px solid var(--line);border-left:3px solid var(--orange);border-radius:var(--radius-control);padding:20px;margin:14px 0 20px;user-select:text;overflow-wrap:anywhere}
+@media(max-width:680px){#draft-output .teleprompter-copy{padding:14px;font-size:16px}}
