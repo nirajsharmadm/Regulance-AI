@@ -1,3 +1,4 @@
+import {sourceReview} from './source-review.js';
 import {normalizeContext,isPublicPromotion} from './context.js';
 import {segments,claimKind,isSif} from './claim-context.js?v=20261204-review-v3';
 export const sources = {
@@ -133,6 +134,7 @@ export const sources = {
 "SEBI-SIF-RISK":{"authority":"SEBI","url":"https://www.sebi.gov.in/sebi_data/attachdocs/mar-2026/1774024028162.pdf#page=309","clause":"21.12.1–21.12.7","scope":"SIF investment strategy risk-band; AMC/SIF disclosure","summary":"Five risk-band levels; evaluated monthly and disclosed on SIF/AMC and AMFI websites. Verify dated band for the exact strategy.","status":"Pages inspected 2026-12-03; later amendments require independent review","publicationDate":"2026-03-20"},
 "SEBI-SIF-WARNING":{"authority":"SEBI","url":"https://www.sebi.gov.in/sebi_data/attachdocs/mar-2026/1774024028162.pdf#page=310","clause":"21.13.5(a)–(b)","scope":"SIF advertisements and promotional materials","summary":"Use the prescribed legible SIF warning without word changes; it addresses higher risk, loss of capital, liquidity risk and volatility, and reading strategy documents. Consult exact wording on page 310; do not apply automatically to educational excerpts.","status":"Page inspected 2026-12-03; later amendments and applicability require independent review","publicationDate":"2026-03-20"}
 };
+for(const [id,s] of Object.entries(sources))Object.assign(s,sourceReview(id));
 export function screen(text,context={}){
  if(typeof text!=="string"||!text.trim()||text.length>12000) throw Error("Enter 1–12,000 characters of public or synthetic content.");
  context=normalizeContext(context);const promotional=isPublicPromotion(context);

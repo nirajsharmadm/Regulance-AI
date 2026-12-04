@@ -2,7 +2,7 @@ import {limitNotice,showLimitNotice} from './limit-notice.js?v=20261204-limit-v1
 import {processingView} from './processing-view.js?v=aegis3';
 import {AI_ENDPOINT} from './ai-config.js';
 import {normalizeContext} from './context.js';
-import {screen,sources} from './engine.js?v=20261204-review-v3';
+import {screen,sources} from './engine.js?v=20261204-source-review';
 import {verdict} from './verdict.js?v=20261204-review-v3';
 import {stopTracks,frameToFile} from './camera.js';
 const $=id=>document.getElementById(id);
@@ -12,12 +12,12 @@ let mode=null,busy=false,widget=null,previewUrl=null,scriptPromise=null;
 const fileLimit=2097152;
 let reviewReason='',revisionText='';
 let selectedImage=null,cameraStream=null,cameraRevision=0,capturing=false,cameraPending=false;
-function hideRewrite(){clearFindings(); reviewReason='';revisionText='';$('full-revision-area').hidden=true;$('revision-output').hidden=true;$('revised-text').textContent='';$('revision-note').textContent='';$('revision-status').textContent='';$('make-compliant').textContent='Make it compliant →'; $('rewrite-area').hidden=true;$('rewrite-panel').hidden=true;$('rewrite-toggle').setAttribute('aria-expanded','false');$('rewrite-text').textContent=''; }
+function hideRewrite(){clearFindings(); reviewReason='';revisionText='';$('full-revision-area').hidden=true;$('revision-output').hidden=true;$('revised-text').textContent='';$('revision-note').textContent='';$('revision-status').textContent='';$('make-compliant').textContent='Revise for review →'; $('rewrite-area').hidden=true;$('rewrite-panel').hidden=true;$('rewrite-toggle').setAttribute('aria-expanded','false');$('rewrite-text').textContent=''; }
 function reset(){hideRewrite();$('review-output').hidden=true;$('result').replaceChildren(node('p','Ready to review','empty'));$('note').textContent='';$('count').textContent=$('content').value.length+' / 12,000';}
 function render(v,rewrite=''){hideRewrite();$('result').replaceChildren(node('p',v.label,'verdict '+v.label.toLowerCase().replace(/\s+/g,'-')),node('h3','Why'),node('p',v.reason,'reason'),node('p',v.mode+' · Indicative only; not compliance certification.','small'));showFindings(v);if(mode==='text'&&['Semi-compliant','Non-compliant'].includes(v.label)){reviewReason=v.reason.slice(0,600);$('full-revision-area').hidden=false;}if(mode==='creative'&&v.label!=='Compliant'&&typeof rewrite==='string'&&rewrite.trim()){$('rewrite-text').textContent=rewrite.slice(0,1000);$('rewrite-area').hidden=false;}}
 
 function clearFindings(){for(const id of ['findings-area','publication-area']){$(id).hidden=true;$(id).open=false;}for(const id of ['highlighted-text','finding-cards','publication-checks'])$(id).replaceChildren();$('finding-count').textContent='';}
-function findingCard(f){const card=node('article',undefined,'source-entry');card.append(node('h3',f.issue),node('p',f.action));if(f.sentence)card.append(node('p',f.sentence,'evidence-quote'));if(f.source&&Object.hasOwn(sources,f.source)){const s=sources[f.source];const link=node('a',s.authority+' · '+s.clause+' ↗');link.href=s.url;link.target='_blank';link.rel='noopener noreferrer';card.append(link,node('p',s.status,'small'));}return card;}
+function findingCard(f){const card=node('article',undefined,'source-entry');card.append(node('h3',f.issue),node('p',f.action));if(f.sentence)card.append(node('p',f.sentence,'evidence-quote'));if(f.source&&Object.hasOwn(sources,f.source)){const s=sources[f.source];const link=node('a',s.authority+' · '+s.clause+' ↗');link.href=s.url;link.target='_blank';link.rel='noopener noreferrer';card.append(link,node('p',s.status,'small'),node('p',s.reviewLabel,'small'));if(s.reviewUrl){const newer=node('a','Newer official version — review pending ↗');newer.href=s.reviewUrl;newer.target='_blank';newer.rel='noopener noreferrer';card.append(newer);}}return card;}
 function showFindings(v){
  if(mode!=='text')return;
  const findings=Array.isArray(v.findings)?v.findings:[],publication=Array.isArray(v.publication)?v.publication:[];
