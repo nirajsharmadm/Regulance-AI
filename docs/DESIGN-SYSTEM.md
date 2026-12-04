@@ -66,3 +66,6 @@ Spacing scale 4/8/12/16/20/24/32/40 px. Panel radius 14 px, control 8 px, small 
 
 ## QA / release
 Test at 320/375/768/1024/1440 px, desktop and mobile browsers, 200% zoom, keyboard-only navigation and reduced motion. Validate no horizontal overflow, all consent/camera/submit/copy flows, hidden review and output panels, source link and error states, long Hindi/Hinglish text, and no extra API traffic. No actual browser/device or Cloudflare release validation was completed in the implementation turn. No backend logic was changed. Roll back the theme commits if any functional regression is observed.
+
+### Processing console update
+Shared `processingView(title, detail)` in `public/processing-view.js` renders the animated AI core for draft, scan and Ask requests. Orbital rings, circuit nodes, scanner beam and indeterminate stream are decorative; no fake stage completion, timers or extra network requests. Existing completion and error rendering removes the view. Reduced motion is supported. Initial static and mock-DOM checks passed; visual browser testing pending. Full-script revision keeps its existing inline status.
