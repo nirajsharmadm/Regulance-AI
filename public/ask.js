@@ -1,3 +1,4 @@
+import {limitNotice,showLimitNotice} from './limit-notice.js?v=20261204-limit-v1';
 import {processingView} from './processing-view.js';
 import {AI_ENDPOINT} from './ai-config.js';
 const $=id=>document.getElementById(id);
@@ -30,6 +31,7 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(answerText);
 $('ask-form').onsubmit=async e=>{e.preventDefault();if(busy)return;const question=$('question').value.trim();if(!question||question.length>4000){$('note').textContent='Enter a question of 1–4,000 characters.';return;}if(!$('ack').checked){$('note').textContent='Confirm consent before asking.';return;}
  clear();lock(true);$('draft-output').hidden=false;$('answer').append(processingView('Preparing your answer…','Consulting the available regulatory knowledge.'));
  try{const config=await status();if(!config?.askRegulance)throw Error('Ask Regulance AI is currently unavailable.');const proof=await token(config);const res=await fetch(remote+'/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'ask',text:question,context:{channel:'unknown',scheme:'unknown'},consent:true,turnstileToken:proof}),signal:AbortSignal.timeout(40000)});const data=await res.json();
+ const notice=limitNotice(res.status,data);if(notice){clear();showLimitNotice(notice,$('submit'));return;}
  if(!res.ok||!['registry','education','insufficient'].includes(data.kind)||typeof data.answer!=='string'||!Array.isArray(data.sources))throw Error(data.error||'Answer unavailable');
  const label={registry:'Based on available regulatory mappings',education:'General education',insufficient:'Insufficient source coverage'}[data.kind];$('answer').replaceChildren(node('p',label,'panel-kicker'),node('p',data.answer,'draft-copy'),node('p',data.note||'Independent verification required.','small'));
  if(data.sources.length){$('sources').append(node('h3','Source references'));for(const s of data.sources){const card=node('article','','source-entry');card.append(node('h3',s.authority+' · '+s.id),node('p',s.clause),node('p',s.scope),node('p',s.summary),node('p',s.status,'small'));const link=node('a','Open official source ↗');link.href=s.url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);$('sources').append(card);}}
