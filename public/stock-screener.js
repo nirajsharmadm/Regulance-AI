@@ -42,7 +42,22 @@ async function openProfile(items){
  }catch(err){$('stock-profile-status').textContent=err.message;}finally{lock(false);}
 }
 $('stock-compare').onclick=()=>openProfile([...selected.values()]);$('stock-back').onclick=()=>{$('stock-search').focus({preventScroll:true});$('stock-search-form').scrollIntoView({block:'start',behavior:'instant'});};
-(async()=>{try{const res=await fetch('./api/stocks/status',{signal:AbortSignal.timeout(10000)});const d=await res.json();online=res.ok&&d.enabled===true;}catch{}$('stock-status').textContent=online?'Fundamental data connection configured. Run a screen or search to retrieve data.':'Online fundamentals not activated. Administrator can configure the provider; the private CSV workspace below is ready.';lock(false);})();
+let checking=false;
+async function checkConnection(){
+ if(checking||busy)return;
+ checking=true;online=false;$('stock-recheck').disabled=true;$('stock-status').textContent='Checking stock data configuration…';lock(false);
+ try{
+  const res=await fetch('./api/stocks/status',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+  if(!res.ok)throw Error('Status endpoint returned HTTP '+res.status);
+  const d=await res.json();if(typeof d.enabled!=='boolean')throw Error('Unexpected status response');
+  online=d.enabled===true;
+  if(online)$('stock-status').textContent='Fundamental data connection configured. Search or run a screen to retrieve data.';
+  else if(d.checks){const missing=[];if(d.checks.activation!==true)missing.push('ALLOW_STOCK_FUNDAMENTALS must be yes');if(d.checks.apiKeyConfigured!==true)missing.push('BHARATSTOCK_API_KEY secret missing');if(d.checks.usageLimiterConfigured!==true)missing.push('BETA_DB binding missing');$('stock-status').textContent='Online search unavailable: '+(missing.join('; ')||'configuration incomplete')+'. Check Production settings and redeploy.';}
+  else $('stock-status').textContent='Online search unavailable. This API version does not expose configuration details. Redeploy the latest version.';
+ }catch(err){$('stock-status').textContent='Stock API connection check failed: '+err.message+'. Retry or check the Production deployment.';}
+ finally{checking=false;$('stock-recheck').disabled=false;lock(false);}
+}
+$('stock-recheck').onclick=checkConnection;checkConnection();
 let importBusy=false;
 $('stock-import').onclick=async()=>{
  if(importBusy)return;const files=[...$('stock-files').files];if(!files.length||files.length>30||files.reduce((s,f)=>s+f.size,0)>20*1024*1024){$('stock-local-status').textContent='Select 1–30 CSV files, up to 20 MB total.';return;}
