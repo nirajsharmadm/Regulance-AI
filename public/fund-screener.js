@@ -1,4 +1,4 @@
-import {processingView} from './processing-view.js';
+import {processingView} from './processing-view.js?v=aegis3';
 import {riskStats,rollingStats,sipSimulation,customBounds,toCsv} from './fund-analytics.js';
 import {filterCatalog,compareHistories,navReturn,periodBounds,DAY,HISTORY_BASE,matchingGrowth} from './fund-data.js?v=2.4';
 const $=id=>document.getElementById(id), el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -6,7 +6,7 @@ const api='./api/funds/', selected=new Map(), cache=new Map(), PAGE=25;
 let catalog=[],matches=[],page=0,busy=false,analysis=null;
 async function load(path){const res=await fetch(api+path,{signal:AbortSignal.timeout(30000)});const data=await res.json();if(!res.ok)throw Error(data.error||'Data request failed');return data;}
 function options(id,values,label){const select=$(id);select.replaceChildren();const first=el('option',label);first.value='';select.append(first);for(const v of values){const o=el('option',v);o.value=v;select.append(o);}}
-function invalidate(){analysis=null;$('fund-option-notice').hidden=true;$('fund-option-notice').replaceChildren();$('fund-export-actions').hidden=true;$('fund-advanced').hidden=true;$('fund-advanced-metrics').replaceChildren();$('fund-analysis').hidden=true;$('fund-metrics').replaceChildren();$('fund-chart').replaceChildren();$('fund-chart-controls').hidden=true;}
+function invalidate(){analysis=null;$('fund-summary').replaceChildren();$('fund-summary').hidden=true;$('fund-option-notice').hidden=true;$('fund-option-notice').replaceChildren();$('fund-export-actions').hidden=true;$('fund-advanced').hidden=true;$('fund-advanced-metrics').replaceChildren();$('fund-analysis').hidden=true;$('fund-metrics').replaceChildren();$('fund-chart').replaceChildren();$('fund-chart-controls').hidden=true;}
 function lock(on){busy=on;for(const id of ['fund-load','fund-query','fund-amc','fund-category','fund-plan','fund-option','fund-recent','fund-period'])$(id).disabled=on;render();}
 function filters(){return {query:$('fund-query').value,amc:$('fund-amc').value,category:$('fund-category').value,plan:$('fund-plan').value,option:$('fund-option').value,recent:$('fund-recent').checked};}
 function refresh(){matches=filterCatalog(catalog,filters());page=0;render();}
@@ -43,6 +43,14 @@ $('fund-load').onclick=loadCatalog;
 for(const id of ['fund-query','fund-amc','fund-category','fund-plan','fund-option','fund-recent'])$(id).addEventListener(id==='fund-query'?'input':'change',()=>{if(!busy)refresh();});
 $('fund-prev').onclick=()=>{page--;render();};$('fund-next').onclick=()=>{page++;render();};
 function cell(tr,text,head=false){tr.append(el(head?'th':'td',text));}
+
+function renderSummary(rows,hist,comparison){
+ const target=$('fund-summary');target.replaceChildren();target.hidden=rows.length!==1;
+ if(rows.length!==1)return;
+ const row=rows[0],history=hist[0],latest=history.data.at(-1),period=comparison.periods.find(p=>p.label==='3Y'),value=row.option==='Growth'&&period?.bounds?navReturn(history.data,period.bounds,true):null;
+ const cards=[['AMFI published NAV','₹'+row.nav,row.date],['Historical NAV','₹'+latest.nav,latest.date],['3-year historical CAGR',value===null?'N/A':value.toFixed(2)+'%',row.option!=='Growth'?'Growth option required':period?.bounds?period.bounds.start+' to '+period.bounds.end:'Insufficient historical observations']];
+ for(const [label,value,date] of cards){const item=el('div',undefined,'fund-summary-item');item.append(el('span',label),el('strong',value),el('small',date));target.append(item);}
+}
 function metricTable(rows,hist,comparison){
  const box=el('div',undefined,'fund-scroll'),table=el('table',undefined,'fund-table'),thead=el('thead'),head=el('tr');
  for(const label of ['Metric / actual period',...rows.map(r=>r.name+' · '+r.plan+' · '+r.option+' · '+r.code)])cell(head,label,true);thead.append(head);table.append(thead);
@@ -78,12 +86,12 @@ async function analyse(rows){
   const hist=[];for(const row of rows){if(!cache.has(row.code))cache.set(row.code,await load('history/'+row.code));const h=cache.get(row.code);if(h.code!==row.code||!Array.isArray(h.data)||!h.data.length)throw Error('Invalid scheme history');hist.push(h);}
   const comparison=compareHistories(hist);analysis={rows,hist,comparison};
   $('fund-analysis-status').textContent=comparison.end?'Shared comparison end date: '+comparison.end:'No common historical NAV date; returns unavailable.';
-  $('fund-metrics').append(metricTable(rows,hist,comparison));
+  renderSummary(rows,hist,comparison);$('fund-metrics').append(metricTable(rows,hist,comparison));
   const links=el('div',undefined,'fund-legend');for(const row of rows){const link=el('a','History source '+row.code+' ↗');link.href=HISTORY_BASE+row.code;link.target='_blank';link.rel='noopener noreferrer';links.append(link);}$('fund-metrics').append(links);
   const warnings=[];if(rows.some(r=>r.category!==rows[0].category))warnings.push('Different categories: risk profiles may not be comparable.');if(rows.some((r,i)=>r.date!==hist[i].data.at(-1).date))warnings.push('AMFI and history dates differ; metrics use historical data only.');if(rows.some((r,i)=>r.date===hist[i].data.at(-1).date&&Math.abs(r.nav-hist[i].data.at(-1).nav)>Math.max(.0001,r.nav*.00001)))warnings.push('Same-date NAV discrepancy: verify source values before relying on results.');if(comparison.end&&(Date.now()-Date.parse(comparison.end))/DAY>7)warnings.push('Historical comparison end date may be stale.');
   $('fund-method').textContent=warnings.join(' ')+' Returns up to one year are absolute NAV changes; longer periods are annualized using actual elapsed days / 365.25. Start uses a shared observation on or within seven days before the target date; missing periods remain N/A. Growth-option NAV only. No benchmark, tax or transaction-cost adjustment.';
   $('fund-chart-controls').hidden=false;chart();showOptionNotice(rows);if(rows.some(r=>r.option==='Growth'))initAdvanced();$('fund-export-actions').hidden=false;
- }catch(err){$('fund-analysis-status').textContent='Analysis unavailable: '+err.message;$('fund-metrics').replaceChildren();$('fund-chart-controls').hidden=true;$('fund-advanced').hidden=true;$('fund-option-notice').hidden=true;$('fund-export-actions').hidden=true;analysis=null;}finally{lock(false);}
+ }catch(err){$('fund-summary').hidden=true;$('fund-summary').replaceChildren();$('fund-analysis-status').textContent='Analysis unavailable: '+err.message;$('fund-metrics').replaceChildren();$('fund-chart-controls').hidden=true;$('fund-advanced').hidden=true;$('fund-option-notice').hidden=true;$('fund-export-actions').hidden=true;analysis=null;}finally{lock(false);}
 }
 $('fund-analyse').onclick=()=>analyse([...selected.values()]);
 $('fund-back').onclick=()=>{$('fund-query').focus({preventScroll:true});$('fund-controls').scrollIntoView({block:'start',behavior:'instant'});};
