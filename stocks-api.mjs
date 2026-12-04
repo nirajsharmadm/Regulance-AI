@@ -22,19 +22,22 @@ export async function stockRequest(request,env,fetcher=fetch){
  if(!enabled)return json({error:'Fundamental data provider not activated. Local CSV mode remains available.'},503);
  if(request.headers.get('Origin')!==url.origin)return json({error:'Same-origin request required'},403);
  let input,path;try{const reader=request.body?.getReader();if(!reader)throw Error('Missing body');let n=0,s='';const decoder=new TextDecoder();try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>4096)throw Error('Request too large');s+=decoder.decode(value,{stream:true});}s+=decoder.decode();}finally{await reader.cancel().catch(()=>{});}input=JSON.parse(s);path=stockQuery(input);}catch{return json({error:'Invalid screening request'},400);}
+ let stage='quota';
  try{
  const day=new Date().toISOString().slice(0,10);
  await env.BETA_DB.prepare('CREATE TABLE IF NOT EXISTS stock_quota (day TEXT PRIMARY KEY, used INTEGER NOT NULL)').run();
  const row=await env.BETA_DB.prepare('INSERT INTO stock_quota(day,used) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET used=used+1 WHERE used<40 RETURNING used').bind(day).first();
  if(!row)return json({error:'Daily stock research limit reached. Resets at 5:30 AM IST.',code:'STOCK_DAILY_LIMIT'},429);
- const res=await fetcher('https://bharatstockapi.com/v1/'+path,{headers:{'X-API-Key':env.BHARATSTOCK_API_KEY},signal:AbortSignal.timeout(15000),redirect:'error'});
- if(!res.ok)return json({error:res.status===429?'Stock data provider limit reached.':'Stock data provider unavailable.',code:res.status===429?'STOCK_PROVIDER_LIMIT':'STOCK_PROVIDER_ERROR'},res.status===429?429:502);
- const raw=await res.json();
+ stage='connection';
+ const res=await fetcher('https://bharatstockapi.com/v1/'+path,{headers:{'X-API-Key':env.BHARATSTOCK_API_KEY.trim(),'Accept':'application/json'},signal:AbortSignal.timeout(15000),redirect:'error'});
+ if(!res.ok){const messages={401:'Provider rejected the API key (HTTP 401). Verify the BharatStock secret.',403:'Provider denied access (HTTP 403). Check key permissions.',404:'Provider endpoint or company not found (HTTP 404).',422:'Provider rejected query parameters (HTTP 422).',429:'Stock data provider limit reached (HTTP 429).'};return json({error:messages[res.status]||'Provider returned HTTP '+res.status+'.',code:res.status===429?'STOCK_PROVIDER_LIMIT':'STOCK_PROVIDER_HTTP',providerStatus:res.status},res.status===429?429:502);}
+ stage='decode';
+ const raw=await res.json();stage='schema';
  let rows,pagination=null;
  if(input.mode==='detail'){const item=normalizeCompany(raw,raw.metrics);rows=item?[item]:[];}
  else{if(!Array.isArray(raw.data))throw Error('Unexpected provider schema');rows=raw.data.slice(0,50).map(r=>normalizeCompany(r,input.mode==='search'?{}:r)).filter(Boolean);const p=raw.pagination||{};pagination={page:Number.isInteger(p.page)?p.page:1,totalPages:Number.isInteger(p.total_pages)?Math.min(1000,p.total_pages):null,totalItems:Number.isInteger(p.total_items)?p.total_items:null};}
  if(input.mode==='detail'&&(!rows.length||rows[0].symbol.toUpperCase()!==input.symbol.toUpperCase()||rows[0].exchange!==input.exchange))throw Error('Stock identity mismatch');
  // Deliberate allowlist: no raw/adjusted price, OHLCV, index values or price history returned.
  return json({rows,pagination,source:'BharatStock',retrievedAt:new Date().toISOString()});
- }catch{return json({error:'Stock research could not be retrieved or validated.'},502);}
+ }catch(err){const messages={quota:'Stock usage counter failed. Check the BETA_DB database permissions or limits.',connection:'Could not connect to BharatStock. Provider connection, redirect or timeout failure.',decode:'Provider response was not valid JSON.',schema:'Provider returned an unexpected stock data format.'};return json({error:messages[stage]||'Stock research failed.',code:'STOCK_'+stage.toUpperCase()+'_ERROR'},502);}
 }
