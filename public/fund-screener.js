@@ -54,7 +54,7 @@ function metricTable(rows,hist,comparison){
 }
 const NS='http://www.w3.org/2000/svg';
 function svg(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;}
-const colors=['#69d6ff','#ff9b48','#a3e6ad','#c2a4ff'];
+const colors=['#0d5b35','#b94b0c','#3c65a3','#8255a0'];
 function chart(){
  $('fund-chart').replaceChildren();if(!analysis)return;
  const {rows,hist,comparison}=analysis;
@@ -65,9 +65,9 @@ function chart(){
  const all=series.flatMap(s=>s.map(x=>x.v));let min=Math.min(...all),max=Math.max(...all);if(max===min){min-=1;max+=1;}const pad=(max-min)*.06;min-=pad;max+=pad;
  const W=760,H=300,L=56,R=16,T=18,B=40;const x=d=>L+(Date.parse(d)-Date.parse(bounds.start))/(bounds.days*DAY)*(W-L-R),y=v=>T+(max-v)/(max-min)*(H-T-B);
  const root=svg('svg',{viewBox:'0 0 760 300',class:'fund-chart-svg',role:'img','aria-label':(raw?'Raw NAV in rupees, distributions excluded, ':'Growth option normalized NAV, base 100, ')+bounds.start+' to '+bounds.end});
- for(let i=0;i<=4;i++){const value=min+(max-min)*i/4,yy=y(value);root.append(svg('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:'#314a6b','stroke-width':1}),svg('text',{x:L-8,y:yy+4,'text-anchor':'end',fill:'#a7b9d1','font-size':11},value.toFixed(1)));}
+ for(let i=0;i<=4;i++){const value=min+(max-min)*i/4,yy=y(value);root.append(svg('line',{x1:L,x2:W-R,y1:yy,y2:yy,stroke:'#d8e4d9','stroke-width':1}),svg('text',{x:L-8,y:yy+4,'text-anchor':'end',fill:'#53645a','font-size':11},value.toFixed(1)));}
  for(const [idx,s] of series.entries()){const step=Math.max(1,Math.ceil(s.length/1500)),points=s.filter((_,i)=>i%step===0||i===s.length-1).map(p=>x(p.date).toFixed(2)+','+y(p.v).toFixed(2)).join(' ');root.append(svg('polyline',{points,fill:'none',stroke:colors[idx],'stroke-width':2,'stroke-linejoin':'round'}));}
- root.append(svg('text',{x:L,y:H-12,fill:'#a7b9d1','font-size':12},bounds.start),svg('text',{x:W-R,y:H-12,fill:'#a7b9d1','font-size':12,'text-anchor':'end'},bounds.end));
+ root.append(svg('text',{x:L,y:H-12,fill:'#53645a','font-size':12},bounds.start),svg('text',{x:W-R,y:H-12,fill:'#53645a','font-size':12,'text-anchor':'end'},bounds.end));
  $('fund-chart').append(el('p',(raw?'Raw NAV (₹ per unit) · distributions excluded · not a total-return comparison · ':'Normalized NAV · 100 at '+bounds.start+' · ')+'common observations only','small'),root);
  const legend=el('div',undefined,'fund-legend');rows.forEach((r,i)=>{const label=el('span','● '+r.name+' · '+r.plan+' · '+r.code);label.style.color=colors[i];legend.append(label);});$('fund-chart').append(legend);
 }
