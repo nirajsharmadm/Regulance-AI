@@ -1,8 +1,8 @@
 import {processingView} from './processing-view.js';
 import {AI_ENDPOINT} from './ai-config.js';
 import {normalizeContext} from './context.js';
-import {screen,sources} from './engine.js';
-import {verdict} from './verdict.js';
+import {screen,sources} from './engine.js?v=20261204-review-v3';
+import {verdict} from './verdict.js?v=20261204-review-v3';
 import {stopTracks,frameToFile} from './camera.js';
 const $=id=>document.getElementById(id);
 const remote=AI_ENDPOINT.replace(/\/$/,'');
@@ -13,7 +13,7 @@ let reviewReason='',revisionText='';
 let selectedImage=null,cameraStream=null,cameraRevision=0,capturing=false,cameraPending=false;
 function hideRewrite(){clearFindings(); reviewReason='';revisionText='';$('full-revision-area').hidden=true;$('revision-output').hidden=true;$('revised-text').textContent='';$('revision-note').textContent='';$('revision-status').textContent='';$('make-compliant').textContent='Make it compliant →'; $('rewrite-area').hidden=true;$('rewrite-panel').hidden=true;$('rewrite-toggle').setAttribute('aria-expanded','false');$('rewrite-text').textContent=''; }
 function reset(){hideRewrite();$('review-output').hidden=true;$('result').replaceChildren(node('p','Ready to review','empty'));$('note').textContent='';$('count').textContent=$('content').value.length+' / 12,000';}
-function render(v,rewrite=''){hideRewrite();$('result').replaceChildren(node('p',v.label,'verdict '+v.label.toLowerCase()),node('h3','Why'),node('p',v.reason,'reason'),node('p',v.mode+' · Indicative only; not compliance certification.','small'));showFindings(v);if(mode==='text'&&['Semi-compliant','Non-compliant'].includes(v.label)){reviewReason=v.reason.slice(0,600);$('full-revision-area').hidden=false;}if(mode==='creative'&&v.label!=='Compliant'&&typeof rewrite==='string'&&rewrite.trim()){$('rewrite-text').textContent=rewrite.slice(0,1000);$('rewrite-area').hidden=false;}}
+function render(v,rewrite=''){hideRewrite();$('result').replaceChildren(node('p',v.label,'verdict '+v.label.toLowerCase().replace(/\s+/g,'-')),node('h3','Why'),node('p',v.reason,'reason'),node('p',v.mode+' · Indicative only; not compliance certification.','small'));showFindings(v);if(mode==='text'&&['Semi-compliant','Non-compliant'].includes(v.label)){reviewReason=v.reason.slice(0,600);$('full-revision-area').hidden=false;}if(mode==='creative'&&v.label!=='Compliant'&&typeof rewrite==='string'&&rewrite.trim()){$('rewrite-text').textContent=rewrite.slice(0,1000);$('rewrite-area').hidden=false;}}
 
 function clearFindings(){for(const id of ['findings-area','publication-area']){$(id).hidden=true;$(id).open=false;}for(const id of ['highlighted-text','finding-cards','publication-checks'])$(id).replaceChildren();$('finding-count').textContent='';}
 function findingCard(f){const card=node('article',undefined,'source-entry');card.append(node('h3',f.issue),node('p',f.action));if(f.sentence)card.append(node('p',f.sentence,'evidence-quote'));if(f.source&&Object.hasOwn(sources,f.source)){const s=sources[f.source];const link=node('a',s.authority+' · '+s.clause+' ↗');link.href=s.url;link.target='_blank';link.rel='noopener noreferrer';card.append(link,node('p',s.status,'small'));}return card;}
@@ -113,13 +113,15 @@ $('copy-revision').onclick=async()=>{if(busy||!revisionText)return;try{await nav
 $('use-revision').onclick=()=>{if(busy||!revisionText)return;$('content').value=revisionText;reset();$('note').textContent='Revised text loaded. Select Check compliance to review it again.';$('content').focus();};
 
 function encodeFile(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const str=String(reader.result);resolve({mimeType:file.type,data:str.slice(str.indexOf(',')+1)});};reader.onerror=()=>reject(Error('Image could not be read'));reader.readAsDataURL(file);});}
-function unavailable(local,message){if(local)render(verdict(local));else{$('result').replaceChildren(node('p','Review unavailable','verdict semi-compliant'),node('h3','Why'),node('p','The image has not been analysed. No compliance verdict can be issued without contextual AI.','reason'));}$('note').textContent=message;}
+function unavailable(local,message){if(local)render(verdict(local));else{$('result').replaceChildren(node('p','Review incomplete','verdict review-incomplete'),node('h3','Why'),node('p','The image has not been analysed. No compliance verdict can be issued without contextual AI.','reason'));}$('note').textContent=message;}
 $('form').onsubmit=async e=>{e.preventDefault();if(busy||!mode||!$('ack').checked)return;const text=$('content').value;const context=normalizeContext({channel:$('channel').value,scheme:$('scheme').value,medium:$('medium').value,audience:$('audience').value,stage:$('stage').value});const selectedMode=mode;let local=null,file=null;
  try{if(selectedMode==='text')local={...screen(text,context),reviewText:text};else{file=selectedImage;const error=fileError(file);if(error)throw Error(error);}}catch(err){$('note').textContent=err.message;return;}
  stopCamera();lock(true);hideRewrite();$('review-output').hidden=false;$('result').replaceChildren(processingView('Scanning your content…','Checking wording and applicable context.'));$('note').textContent='';
  try{const config=await status();if(!config?.publicAIEnabled||(selectedMode==='creative'&&!config.creativeScanner)){unavailable(local,'Contextual AI is temporarily unavailable.');return;}
  const image=file?await encodeFile(file):undefined;const proof=await token(config);
  const response=await fetch(remote+'/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:selectedMode,text,context,image,consent:true,turnstileToken:proof}),signal:AbortSignal.timeout(40000)});const data=await response.json();
+ if(response.status===429&&data.code==='BETA_DAILY_LIMIT'){unavailable(local,'Daily beta AI quota reached (20 shared requests per UTC day). Resets at 5:30 AM IST. Local screening is not a verdict.');return;}
+ if(data.code==='GEMINI_429'){unavailable(local,'Gemini provider rate limit reached. Contextual review is incomplete.');return;}
  if(!response.ok||!['compliant','semi-compliant','non-compliant'].includes(data.verdict)||typeof data.reason!=='string'||!data.reason.trim())throw Error(data.error||'AI unavailable');
  const v=local?verdict(local,data):{label:({'compliant':'Compliant','semi-compliant':'Semi-compliant','non-compliant':'Non-compliant'})[data.verdict],reason:data.reason.slice(0,600),mode:'AI-assisted creative screening'};
  render(v,data.rewrite);
