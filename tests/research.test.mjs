@@ -17,3 +17,18 @@ assert.throws(()=>validateResearchDraft({...good,claims:[{...good.claims[0],clai
 let n=0;const found=await searchWeb('latest gold price','fake',async(url,init)=>{n++;const p=JSON.parse(init.body);assert.equal(p.search_depth,'basic');assert.equal(p.auto_parameters,false);assert.equal(p.max_results,6);return {ok:true,json:async()=>rows};});assert.equal(n,1);assert.equal(found.sources.length,2);
 await assert.rejects(()=>searchWeb('latest gold price','fake',async()=>({ok:false,status:429})));
 console.log('Research regression checks passed; synthetic only.');
+
+import {prepareResearchEvidence,assembleResearchDraft} from '../public/research.js';
+const sample={"searchedAt":"2026-12-04T05:00:00Z","sources":[{"id":"W1","title":"Test source","url":"https://example.org/source","domain":"example.org","excerpt":"The official statement was released on 3 December 2026. The example reports a change for testing only."}]};
+const prepared=prepareResearchEvidence(sample);
+const structured={"researchStatus":"supported","sections":[{"text":"Kya aapne yeh update dekha?","evidenceIds":[]},{"text":"3 December 2026 ko statement release hua.","evidenceIds":["W1E1"]}],"checks":"Check official source."};
+const assembled=assembleResearchDraft(structured,prepared);
+assert.equal(assembled.draft,structured.sections.map(s=>s.text).join('\n\n'));
+assert.equal(assembled.research.claims[0].evidence[0].quote,prepared.sources[0].evidence[0].quote);
+assert.equal(assembled.research.sources[0].url,sample.sources[0].url);
+assert.equal(assembled.research.claims.length,1);
+assert.throws(()=>assembleResearchDraft({...structured,sections:[{text:'Fact',evidenceIds:['W99E1']}]},prepared),{code:'UNKNOWN_EVIDENCE_ID'});
+assert.throws(()=>assembleResearchDraft({...structured,sections:[{text:'Fact',evidenceIds:[]}]},prepared),{code:'NO_LINKED_CLAIMS'});
+assert.throws(()=>assembleResearchDraft({...structured,researchStatus:'insufficient'},prepared),{code:'INSUFFICIENT_EVIDENCE'});
+assert.throws(()=>assembleResearchDraft({...structured,sections:[{text:'Fact',evidenceIds:'W1E1'}]},prepared),{code:'INVALID_SECTION'});
+assert.throws(()=>assembleResearchDraft({...structured,sections:Array.from({length:7},()=>({text:'x'.repeat(600),evidenceIds:['W1E1']}))},prepared),{code:'DRAFT_TOO_LONG'});
