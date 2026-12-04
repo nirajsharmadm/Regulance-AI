@@ -1,3 +1,4 @@
+import {limitNotice,showLimitNotice} from './limit-notice.js?v=20261204-limit-v1';
 import {processingView} from './processing-view.js';
 import {AI_ENDPOINT} from './ai-config.js';
 import {normalizeContext} from './context.js';
@@ -104,6 +105,7 @@ $('make-compliant').onclick=async()=>{
   const proof=await token(config);
   const res=await fetch(remote+'/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'revise',text,context,reviewReason:reason,consent:true,turnstileToken:proof}),signal:AbortSignal.timeout(65000)});
   const data=await res.json();
+  const notice=limitNotice(res.status,data);if(notice){$('revision-status').textContent='';$('revision-output').hidden=true;showLimitNotice(notice,$('make-compliant'));return;}
   if(!res.ok||typeof data.revised!=='string'||!data.revised.trim()||data.revised.length>12000||data.reviewRequired!==true)throw Error(data.error||'Revision unavailable');
   revisionText=data.revised;$('revised-text').textContent=revisionText;$('revision-note').textContent=data.note||'Verify all facts and applicable publication requirements.';$('revision-output').hidden=false;$('revision-status').textContent='Revised draft — not certified compliant.';$('make-compliant').textContent='Regenerate revision ↗';
  }catch(err){$('revision-status').textContent=String(err.message||'Revision unavailable').slice(0,160);}
@@ -120,8 +122,7 @@ $('form').onsubmit=async e=>{e.preventDefault();if(busy||!mode||!$('ack').checke
  try{const config=await status();if(!config?.publicAIEnabled||(selectedMode==='creative'&&!config.creativeScanner)){unavailable(local,'Contextual AI is temporarily unavailable.');return;}
  const image=file?await encodeFile(file):undefined;const proof=await token(config);
  const response=await fetch(remote+'/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:selectedMode,text,context,image,consent:true,turnstileToken:proof}),signal:AbortSignal.timeout(40000)});const data=await response.json();
- if(response.status===429&&data.code==='BETA_DAILY_LIMIT'){unavailable(local,'Daily beta AI quota reached (20 shared requests per UTC day). Resets at 5:30 AM IST. Local screening is not a verdict.');return;}
- if(data.code==='GEMINI_429'){unavailable(local,'Gemini provider rate limit reached. Contextual review is incomplete.');return;}
+ const notice=limitNotice(response.status,data);if(notice){reset();showLimitNotice(notice,$('submit'));return;}
  if(!response.ok||!['compliant','semi-compliant','non-compliant'].includes(data.verdict)||typeof data.reason!=='string'||!data.reason.trim())throw Error(data.error||'AI unavailable');
  const v=local?verdict(local,data):{label:({'compliant':'Compliant','semi-compliant':'Semi-compliant','non-compliant':'Non-compliant'})[data.verdict],reason:data.reason.slice(0,600),mode:'AI-assisted creative screening'};
  render(v,data.rewrite);
