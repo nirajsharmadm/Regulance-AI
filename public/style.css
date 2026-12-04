@@ -211,3 +211,8 @@ footer span:first-child{color:var(--hud)}
 
 /* Direct scheme research links */
 .fund-name-link{display:inline;appearance:none;background:none;border:0;padding:0;margin:0;color:var(--hud);font:inherit;font-weight:700;text-align:left;cursor:pointer;line-height:1.5;overflow-wrap:anywhere}.fund-name-link:not(:disabled):hover{color:var(--orange-light);text-decoration:underline;text-underline-offset:3px}.fund-name-link:focus-visible{outline:2px solid var(--hud);outline-offset:4px}#fund-analysis{scroll-margin-top:20px}#fund-analysis-title{overflow-wrap:anywhere;min-width:0}#fund-analysis .sectionhead{flex-wrap:wrap}#fund-back{flex-shrink:0}@media print{#fund-back{display:none!important}}
+
+/* Four equal-priority workspace modules, responsive grid. */
+.core-actions{grid-template-columns:repeat(4,minmax(0,1fr))}.core-action{height:100%}.core-action strong{overflow-wrap:anywhere}
+@media(max-width:1050px){.core-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.core-actions{grid-template-columns:minmax(0,1fr)}}
