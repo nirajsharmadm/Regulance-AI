@@ -15,7 +15,7 @@ function render(){
  page=Math.max(0,Math.min(page,Math.ceil(matches.length/PAGE)-1));
  for(const row of matches.slice(page*PAGE,(page+1)*PAGE)){
   const tr=el('tr'),check=el('input');check.type='checkbox';check.checked=selected.has(row.code);check.disabled=busy||!check.checked&&selected.size>=4;check.setAttribute('aria-label','Select '+row.name+' '+row.plan+' '+row.option+' '+row.code);check.onchange=()=>toggle(row,check.checked);
-  const a=el('td');a.append(check);const name=el('td');name.append(el('strong',row.name),el('small',row.amc+' · '+row.code));
+  const a=el('td');a.append(check);const name=el('td'),link=el('button',row.name+' ↗','fund-name-link');link.type='button';link.disabled=busy;link.setAttribute('aria-label','Open analysis for '+row.name+' '+row.plan+' '+row.option+' '+row.code);link.onclick=()=>analyse([row]);name.append(link,el('small',row.amc+' · '+row.code));
   tr.append(a,name,el('td',row.category),el('td',row.plan+' / '+(row.optionRaw||row.option)),el('td',row.nav.toLocaleString('en-IN',{maximumFractionDigits:6})),el('td',row.date));body.append(tr);
  }
  if(!matches.length){const tr=el('tr'),td=el('td','No matching schemes. Adjust your filters.');td.colSpan=6;tr.append(td);body.append(tr);}
@@ -68,8 +68,8 @@ function chart(){
  const legend=el('div',undefined,'fund-legend');rows.forEach((r,i)=>{const label=el('span','● '+r.name+' · '+r.plan+' · '+r.code);label.style.color=colors[i];legend.append(label);});$('fund-chart').append(legend);
 }
 $('fund-period').onchange=chart;
-$('fund-analyse').onclick=async()=>{
- if(busy||!selected.size)return;const rows=[...selected.values()];invalidate();lock(true);$('fund-analysis').hidden=false;$('fund-analysis-status').textContent='Loading selected scheme histories…';$('fund-method').textContent='';
+async function analyse(rows){
+ if(busy||!Array.isArray(rows)||!rows.length||rows.length>4)return;invalidate();lock(true);$('fund-analysis').hidden=false;$('fund-analysis-title').textContent=rows.length===1?rows[0].name+' — '+rows[0].plan+' / '+rows[0].option:'Compare '+rows.length+' selected schemes';$('fund-analysis-status').textContent='Loading scheme histories…';$('fund-method').textContent='';$('fund-analysis-title').focus({preventScroll:true});$('fund-analysis').scrollIntoView({block:'start',behavior:'instant'});
  try{
   const hist=[];for(const row of rows){if(!cache.has(row.code))cache.set(row.code,await load('history/'+row.code));const h=cache.get(row.code);if(h.code!==row.code||!Array.isArray(h.data)||!h.data.length)throw Error('Invalid scheme history');hist.push(h);}
   const comparison=compareHistories(hist);analysis={rows,hist,comparison};
@@ -80,7 +80,9 @@ $('fund-analyse').onclick=async()=>{
   $('fund-method').textContent=warnings.join(' ')+' Returns up to one year are absolute NAV changes; longer periods are annualized using actual elapsed days / 365.25. Start uses a shared observation on or within seven days before the target date; missing periods remain N/A. Growth-option NAV only. No benchmark, tax or transaction-cost adjustment.';
   $('fund-chart-controls').hidden=false;chart();initAdvanced();
  }catch(err){$('fund-analysis-status').textContent='Analysis unavailable: '+err.message;$('fund-metrics').replaceChildren();$('fund-chart-controls').hidden=true;$('fund-advanced').hidden=true;analysis=null;}finally{lock(false);}
-};
+}
+$('fund-analyse').onclick=()=>analyse([...selected.values()]);
+$('fund-back').onclick=()=>{$('fund-query').focus({preventScroll:true});$('fund-controls').scrollIntoView({block:'start',behavior:'instant'});};
 
 function percent(value){return typeof value==='number'&&Number.isFinite(value)?value.toFixed(2)+'%':'N/A';}
 function money(value){return typeof value==='number'&&Number.isFinite(value)?'₹'+value.toLocaleString('en-IN',{maximumFractionDigits:2,minimumFractionDigits:2}):'N/A';}
