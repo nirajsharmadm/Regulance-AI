@@ -1,0 +1,10 @@
+# Regulance AI feedback setup — owner action required
+
+1. Open https://script.google.com/home/projects/create in the Google account that should own feedback data. Create a **new** standalone project, separate from the BazaarVistaar CRM.
+2. Paste `google/setup-feedback.gs` into Code.gs, save and run `setupRegulanceFeedback`. Review requested Google permissions. The script creates a private spreadsheet, an unpublished form, and an installable form-submit trigger. It does not deploy a public script endpoint.
+3. Open the Form editor and private tracker from the execution log. Keep spreadsheet/editor access Restricted. Review responder access, confirm email collection and response summaries are disabled, and publish the respondent form for controlled testing.
+4. Submit a synthetic report (e.g. Technical bug, Content Studio, Feature not working, description "TEST — synthetic reproduction"). Confirm raw responses, Issues status New, unique RF ID, and Overview count. Test a potentially misleading output category for priority. Delete synthetic records from form and tracker after verification.
+5. Share **only the respondent URL** (forms.gle or docs.google.com/forms/d/e/.../viewform). Set it in public/feedback-config.js after verification. No private links or IDs in the public repository. Website link stays inactive until configuration.
+6. Preview and run checks before production release. No paid service or additional AI request is used. Apps Script quotas apply. The native form may retain responses even if the trigger fails; check Apps Script executions, raw responses and Issues periodically. Do not rerun setup to recreate files. Do not publish any raw responses.
+
+The Issue tracker is not a verified compliance incident register. Reporter-supplied severity must be triaged. Formula-like input is written as literal text into Issues; treat the raw form response sheet as untrusted. No public user-facing status tracking, automatic email, uploads or CRM sync. Anonymous by design, not a guarantee of anonymity from Google or from self-disclosed data. Live setup and trigger tests are owner-side tasks.
