@@ -22,7 +22,7 @@ export async function searchWeb(text,apiKey,fetcher=fetch){
  if(!query)throw Error('A public research topic is required.');
  const recent=needsResearch(query);
  const response=await fetcher('https://api.tavily.com/search',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({query,search_depth:'basic',max_results:6,topic:'general',include_published_date:true,include_answer:false,include_raw_content:false,include_images:false,auto_parameters:false,...(recent&&!/\b(?:19|20)\d{2}\b/u.test(query)?{time_range:'month'}:{})}),signal:AbortSignal.timeout(12000)});
- if(!response.ok)throw Error('Web search HTTP '+response.status);
+ if(!response.ok){const err=Error('Web search HTTP '+response.status);if(response.status===429)err.code='TAVILY_429';throw err;}
  const sources=normalizeSearch(await response.json());
  if(!sources.length)throw Error('No usable source excerpts were returned.');
  return {searchedAt:new Date().toISOString(),query,sources};
