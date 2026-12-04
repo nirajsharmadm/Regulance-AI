@@ -32,3 +32,11 @@ assert.throws(()=>assembleResearchDraft({...structured,sections:[{text:'Fact',ev
 assert.throws(()=>assembleResearchDraft({...structured,researchStatus:'insufficient'},prepared),{code:'INSUFFICIENT_EVIDENCE'});
 assert.throws(()=>assembleResearchDraft({...structured,sections:[{text:'Fact',evidenceIds:'W1E1'}]},prepared),{code:'INVALID_SECTION'});
 assert.throws(()=>assembleResearchDraft({...structured,sections:Array.from({length:7},()=>({text:'x'.repeat(600),evidenceIds:['W1E1']}))},prepared),{code:'DRAFT_TOO_LONG'});
+
+import {buildSearchQuery,researchPreview} from '../public/research.js';
+assert.equal(buildSearchQuery("Create an engaging 60-second Hinglish reel on the latest mutual fund industry news in India. Research recent developments, prioritize official sources, include accurate dates and figures, use a curiosity-driven hook and provide source references separately."),"the latest mutual fund industry news in India","original prompt");
+assert.equal(buildSearchQuery("Write a reel about SEBI SIF rules on 20 March 2026. Include dates and source links."),"SEBI SIF rules on 20 March 2026","specific query");
+assert.equal(buildSearchQuery("latest gold price India"),"latest gold price India","plain search");
+assert.equal(buildSearchQuery("आज की म्यूचुअल फंड खबर"),"आज की म्यूचुअल फंड खबर","Hindi query");
+const preview=researchPreview({query:'test',searchedAt:'2026-12-04T00:00:00Z',sources:[{id:'W1',title:'test',url:'https://example.com',excerpt:'x'.repeat(1600),evidence:[]}]},'Missing dated event');
+assert.equal(preview.sources[0].snippet.length,240);assert.equal(preview.reason,'Missing dated event');assert.ok(!Object.hasOwn(preview.sources[0],'evidence'));
