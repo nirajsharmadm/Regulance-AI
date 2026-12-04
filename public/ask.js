@@ -1,5 +1,5 @@
 import {limitNotice,showLimitNotice} from './limit-notice.js?v=20261204-limit-v1';
-import {processingView} from './processing-view.js';
+import {processingView} from './processing-view.js?v=aegis3';
 import {AI_ENDPOINT} from './ai-config.js';
 const $=id=>document.getElementById(id);
 const remote=AI_ENDPOINT.replace(/\/$/,'');
