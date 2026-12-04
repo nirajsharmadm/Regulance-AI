@@ -1,6 +1,6 @@
 import {metricFields,stockKey,parsePrices,groupPrices,priceStats,number} from './stock-data.js';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
-const selected=new Map(),profiles=new Map();let online=false,busy=false,rows=[],request=null,pagination=null,groups=[],localPage=0;
+const selected=new Map(),profiles=new Map();let requestFailed=false;let online=false,busy=false,rows=[],request=null,pagination=null,groups=[],localPage=0;
 const fmt=v=>typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('en-IN',{maximumFractionDigits:2}):'N/A';
 function button(text,handler,disabled=false,cls='secondary-action'){const b=el('button',text,cls);b.type='button';b.disabled=disabled;b.onclick=handler;return b;}
 async function fetchResearch(input){
@@ -14,7 +14,7 @@ function render(){
  for(const row of rows){const key=stockKey(row),tr=el('tr'),a=el('td'),check=el('input');check.type='checkbox';check.checked=selected.has(key);check.disabled=busy||!check.checked&&selected.size>=4;check.setAttribute('aria-label','Select '+row.symbol+' '+row.exchange);check.onchange=()=>{if(check.checked&&selected.size<4)selected.set(key,row);else selected.delete(key);hideProfile();render();};a.append(check);
  const name=el('td');name.append(button(row.name+' ↗',()=>openProfile([row]),busy,'fund-name-link'),el('small',row.symbol+' · '+row.exchange));
  tr.append(a,name,el('td',row.sector),...['market_cap','pe_ratio','roe','roce','debt_to_equity'].map(k=>el('td',fmt(row[k]))),el('td',row.computedAt||'N/A'));body.append(tr);}
- if(!rows.length){const tr=el('tr'),td=el('td','No matching companies.');td.colSpan=9;tr.append(td);body.append(tr);}
+ if(!rows.length){const tr=el('tr'),td=el('td',requestFailed?'Lookup failed — no stock data received.':busy?'Retrieving company data…':'No matching companies.');td.colSpan=9;tr.append(td);body.append(tr);}
  $('stock-count').textContent=selected.size+' / 4 selected';$('stock-selected').replaceChildren();
  for(const [key,row] of selected)$('stock-selected').append(button(key+' ×',()=>{selected.delete(key);hideProfile();render();},busy));
  $('stock-compare').disabled=busy||!online||!selected.size;
@@ -23,12 +23,12 @@ function render(){
  $('stock-next').disabled=busy||request?.mode!=='screen'||!pagination||pagination.totalPages===null||pagination.page>=pagination.totalPages;
 }
 async function run(input){
- if(busy||!online)return;hideProfile();rows=[];pagination=null;request=input;lock(true);$('stock-results').hidden=false;$('stock-result-note').textContent='Retrieving company research…';$('stock-rows').replaceChildren();
+ if(busy||!online)return;hideProfile();requestFailed=false;rows=[];pagination=null;request=input;lock(true);$('stock-results').hidden=false;$('stock-result-note').textContent='Retrieving company research…';$('stock-rows').replaceChildren();
  try{const result=await fetchResearch(input);rows=result.rows;pagination=result.pagination;for(const row of rows)if(input.mode==='screen')profiles.set(stockKey(row),row);
  $('stock-result-note').textContent=(input.mode==='search'?'Company discovery — click a name for available ratios.':'Fundamental screening — '+(pagination?.totalItems??rows.length)+' matches reported by provider.')+' · Retrieved '+new Date(result.retrievedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. N/A means data unavailable.';
- }catch(err){$('stock-result-note').textContent=err.message;rows=[];}finally{lock(false);}
+ }catch(err){requestFailed=true;$('stock-result-note').textContent=err.message;rows=[];}finally{lock(false);}
 }
-$('stock-search-form').onsubmit=e=>{e.preventDefault();run({mode:'search',query:$('stock-search').value.trim()});};
+$('stock-search-form').onsubmit=e=>{e.preventDefault();run({mode:'search',query:$('stock-search').value.trim().toUpperCase()});};
 $('stock-filter-form').onsubmit=e=>{e.preventDefault();const filters=[];for(const [id,field,op] of [['stock-cap','market_cap','gte'],['stock-pe','pe_ratio','lte'],['stock-roe','roe','gte'],['stock-roce','roce','gte'],['stock-debt','debt_to_equity','lte'],['stock-growth','revenue_growth_yoy','gte']]){const v=$(id).value;if(v!=='')filters.push({field,op,value:Number(v)});}if($('stock-pe').value!=='')filters.push({field:'pe_ratio',op:'gt',value:0});run({mode:'screen',page:1,exchange:$('stock-exchange').value,sector:$('stock-sector').value.trim(),sort:$('stock-sort').value,order:$('stock-order').value,filters});};
 $('stock-prev').onclick=()=>{if(pagination)run({...request,page:pagination.page-1});};$('stock-next').onclick=()=>{if(pagination)run({...request,page:pagination.page+1});};
 async function openProfile(items){
