@@ -222,3 +222,5 @@ footer span:first-child{color:var(--hud)}
 
 /* Direct mutual fund research workspace */
 .fund-direct-header{padding:20px 0 14px}.fund-direct-title{font-size:clamp(24px,3vw,34px);line-height:1.2;margin:5px 0 0}#fund-loading{margin:14px 0}#fund-loading .processing-view{max-width:620px;margin:0 auto}#fund-load[hidden],#fund-loading[hidden]{display:none!important}@media(max-width:680px){.fund-direct-header{padding:14px 0 10px}}
+
+.fund-option-notice{background:var(--input);border:1px solid var(--line);border-left:3px solid var(--orange);border-radius:10px;padding:16px;margin:14px 0}.fund-option-notice button{margin:6px 8px 6px 0;white-space:normal;text-align:left}.fund-option-notice[hidden],#fund-export-actions[hidden]{display:none!important}
