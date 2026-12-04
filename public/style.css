@@ -187,3 +187,6 @@ footer span:first-child{color:var(--hud)}
 /* AEGIS / teleprompter-ready output */
 #draft-output .teleprompter-copy{font-size:clamp(16px,1.5vw,19px);line-height:1.8;white-space:pre-wrap;background:var(--input);border:1px solid var(--line);border-left:3px solid var(--orange);border-radius:var(--radius-control);padding:20px;margin:14px 0 20px;user-select:text;overflow-wrap:anywhere}
 @media(max-width:680px){#draft-output .teleprompter-copy{padding:14px;font-size:16px}}
+
+/* Incomplete review is not a compliance classification. */
+.verdict.review-incomplete{color:var(--hud);background:var(--input);border-color:#416f91;border-left-color:var(--hud)}
